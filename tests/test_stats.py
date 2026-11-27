@@ -83,3 +83,12 @@ def test_misc_helpers():
     assert r > 0.8 and lo < r < hi
     cv, p = regularity_p([0, 10, 20, 30, 40, 50])
     assert cv == 0 and p < 0.01
+
+
+def test_rayleigh_detects_bunching():
+    from shared.stats import rayleigh
+    rng = np.random.default_rng(3)
+    R, mu, p = rayleigh(rng.normal(1.0, 0.3, 20))
+    assert R > 0.8 and p < 0.001 and abs(mu - 1.0) < 0.3
+    _, _, p2 = rayleigh(rng.uniform(0, 2 * np.pi, 20))
+    assert p2 > 0.01

@@ -54,3 +54,14 @@ Before → after numbers for every change that moved a finding are on the site's
 | 4 | **Spike = highest day** can pick a non-death event for long-lived celebrities; use known death dates from Wikidata | Medium | ⏳ |
 | 5 | Wikipedia-wide traffic drift (apps, AI answers) is divided out with the aggregate series; check with a matched set of living people instead | Medium | ⏳ |
 | 6 | Hype cycle shapes are descriptive only; a fair test would need a defined null (e.g. random-walk attention) | Low | ⏳ |
+
+## Dashboard 3 · The Body's Calendar (US births, WHO FluNet)
+
+| # | Improvement | Priority | Status |
+|---|-------------|----------|--------|
+| 1 | **Reference days could be holidays.** A holiday among the "same weekday nearby" days distorts the usual level; skip holidays and special dates when building the reference | High | ✅ holiday dip 31% → 34%; others unchanged |
+| 2 | **Friday the 13th vs any 13th.** Show other 13ths as a control so the effect isn't just "the 13th" | High | ✅ (−5.7% vs −1.9%) |
+| 3 | **Flu peaks depend on testing volumes.** Use positivity (positive ÷ tested), not counts, and require 20+ specimens a week | High | ✅ |
+| 4 | **Births data stop in 2014.** Newer daily counts sit behind CDC WONDER's interactive form; scheduling (and the weekend dip) may have changed since | Medium | ⛔ |
+| 5 | India: FluNet coverage is thin and comes from a few sentinel labs; repeat with state-level IDSP data if a scriptable source appears | Medium | ⛔ |
+| 6 | Explain the effects: caesarean/induction share by weekday (CDC natality microdata) | Low | ⏳ |

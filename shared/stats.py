@@ -206,3 +206,19 @@ def regularity_p(times, n=5000, seed=7):
         g = np.diff(np.concatenate([[t[0]], inner, [t[-1]]]))
         sims[i] = g.std() / g.mean()
     return cv, float(np.mean(sims <= cv))
+
+
+# ------------------------------------------------------------ circular (timing within a year)
+
+def rayleigh(angles):
+    """Are these times of year bunched together? angles in radians. Returns (R, mean angle, p);
+    R = 0 for evenly spread dates, 1 for all on the same day. Zar's approximation for p."""
+    a = np.asarray(angles, float)
+    n = len(a)
+    if n < 3:
+        return float("nan"), float("nan"), float("nan")
+    C, S = np.cos(a).mean(), np.sin(a).mean()
+    R = float(np.hypot(C, S))
+    Rn = R * n
+    p = float(np.exp(np.sqrt(1 + 4 * n + 4 * (n * n - Rn * Rn)) - (1 + 2 * n)))
+    return R, float(np.arctan2(S, C) % (2 * np.pi)), min(max(p, 0.0), 1.0)
