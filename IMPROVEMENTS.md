@@ -1,0 +1,45 @@
+# Critical review: what could make a verdict wrong or overstated
+
+Each dashboard is reviewed after its first build, looking for three kinds of weakness, most important first:
+
+1. **Wrong or overstated conclusions:** unfair nulls, look-ahead, overlapping samples, multiple testing, false precision.
+2. **Too little evidence:** small samples, one measure where two are needed, no robustness checks.
+3. **Missing context or usability.**
+
+Priorities: **High** = the current verdict could be wrong or overstated. **Medium** = a meaningful extra test or context. **Low** = nice to have, or blocked by data.
+
+Status: ✅ done · ⏳ backlog · ⛔ blocked (data not available)
+
+Before → after numbers for every change that moved a finding are on the site's *What changed* page.
+
+## Shared toolkit
+
+| # | Improvement | Priority | Status |
+|---|-------------|----------|--------|
+| S1 | Unit tests for every shared statistic (binomial, permutation, Holm with NaNs, block shuffles, luck share on lottery vs skill leagues) | High | ✅ |
+| S2 | Seeds from `hashlib`, never `hash()`, so rebuilds are identical | High | ✅ |
+| S3 | Empirical p-values use the +1 correction (never report p = 0 from 1,000 shuffles) | High | ✅ |
+| S4 | Per-dashboard glossary files instead of one shared list, once there are several dashboards | Low | ⏳ |
+
+## Dashboard 1 · Luck or Skill? (cricket)
+
+| # | Improvement | Priority | Status |
+|---|-------------|----------|--------|
+| 1 | **Hot hand null shuffled whole careers.** A batter's rise and decline makes consecutive innings alike, which a career shuffle destroys, so normal form looked like a hot hand (+0.7 runs, p < 0.001). Shuffle within each batter-year instead | High | ✅ verdict changed: Partly holds → Doesn't hold (p = 0.62) |
+| 2 | **Nervous nineties measured per run.** Batters slow down near 100, which lowers the per-run dismissal rate even if every ball is as risky as usual. Measure dismissals per ball faced (parser now records balls faced per 10-run band) | High | ✅ verdict unchanged (0.79× → 0.81×) |
+| 3 | **Clutch test is biased by selection.** Picking games with a close margin pulls them towards 50/50, so "favourites win fewer close games than ratings predict" is partly automatic. Add a test that doesn't suffer from it: does a team's close-finish record repeat next season? | High | ✅ correlation +0.06 (−0.14 to +0.24) |
+| 4 | **False precision in the latest IPL season.** A single 10-team season printed as "100% luck". Report it against coin flips (p-value) instead | High | ✅ |
+| 5 | **Home advantage vs team strength.** Pooled home win rate could reflect who plays at home most. Within-team home-vs-away tables are shown (10 of 11 full members better at home in ODIs); add an Elo-adjusted home edge | Medium | ⏳ (within-team ✅) |
+| 6 | **Big-score thresholds (50 / 30) are a choice.** Re-run the hot hand with 100 / 50 and with player-relative thresholds (top 20% of own innings) | Medium | ⏳ |
+| 7 | **Wicket clustering mixes two stories.** "One brings two" and "new batters are vulnerable / play themselves in" give the same signal. Split by batting position of the incoming batter (top order vs tail) | Medium | ⏳ |
+| 8 | **Luck share in internationals depends on the schedule.** Strong teams play each other more in some years. Re-weight by opponent (simulate from schedule-aware Elo talents) | Medium | ⏳ |
+| 9 | **Impact Player rule has only 4 post-rule seasons.** p from 126 season splits; the smallest possible p is 0.008, and Holm needs more. Re-check each season; add the 2024 SA20/ILT20 (no rule) as extra controls if Cricsheet adds them | Medium | ⏳ |
+| 10 | **Dew / day-night.** Cricsheet has no start times; would need another fixture source (e.g. ESPNcricinfo schedules) — only from an official, scriptable source | Low | ⛔ |
+| 11 | Women's internationals and WPL as a parallel set of tests | Low | ⏳ |
+| 12 | Toss in Tests (54%, p = 0.02 before correction): check whether it is concentrated at particular venues or eras before treating it as a finding | Medium | ⏳ |
+
+### Known data gaps
+
+- **Afghanistan men's matches are withheld by Cricsheet** (policy since 2026); every international test excludes them.
+- Cricsheet coverage starts around 2002 for ODIs/Tests and 2005 for T20Is, so "since records began" means since then.
+- Venue → home country is mapped by hand from the city; one venue name in the T20I data stays unmapped and is reported.
