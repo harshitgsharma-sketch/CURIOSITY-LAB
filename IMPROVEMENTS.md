@@ -123,3 +123,15 @@ Before → after numbers for every change that moved a finding are on the site's
 | 4 | One monitor only. Add CPCB stations (needs the OpenAQ v3 API key or CPCB's portal, which blocks scripts) | Medium | ⛔ |
 | 5 | Separate stubble smoke from winter inversions with fire counts (NASA FIRMS key) and wind direction | Medium | ⛔ |
 | 6 | Weather adjustment (wind speed, boundary-layer height from ERA5) before testing the trend | Medium | ⏳ |
+
+## Dashboard 9 · Monsoon to Plate (ERA5 rain, WFP prices, NOAA ONI)
+
+| # | Improvement | Priority | Status |
+|---|-------------|----------|--------|
+| 1 | **Price index threw away most years** (needed all 12 foods every year) | High | ✅ 9 → 25 monsoons |
+| 2 | **Markets enter and leave the panel.** Remove each market's own level before averaging (fixed-effects index) | High | ✅ |
+| 3 | **General inflation swings** (e.g. 2009–13) can mask or fake a rain effect; show a version against each year's 5-year neighbourhood | High | ✅ (−0.07) |
+| 4 | "No" for correlations whose interval includes zero → "Uncertain" | High | ✅ |
+| 5 | Use IMD's official subdivision rainfall and Agmarknet mandi prices (data.gov.in key) | Medium | ⛔ |
+| 6 | Crop-specific rain: kharif-region rain for rice and pulses, Maharashtra/Karnataka rain for onions | Medium | ⏳ |
+| 7 | Adjust for overall CPI so results reflect relative food prices | Medium | ⏳ |
