@@ -1,0 +1,90 @@
+"""Fetch data, run every dashboard's analysis and write the site's data files.
+
+Usage:
+  .venv/bin/python run.py                     # every built dashboard (cached data where fresh)
+  .venv/bin/python run.py --refresh           # force fresh downloads
+  .venv/bin/python run.py --only cricket      # just some dashboards (the hub keeps the others' last results)
+"""
+import importlib
+import sys
+import time
+import traceback
+from datetime import datetime, timezone
+
+from projects import BUILT, PLANNED
+from shared import page, sources
+
+CARD_KEYS = ("id", "num", "title", "question", "status", "headline", "takeaway", "evidence")
+
+
+def _previous():
+    data = page.read_hub()
+    prev = {p["id"]: {"card": p} for p in data.get("projects", [])}
+    for k in ("claims", "now"):
+        for item in data.get(k, []):
+            prev.setdefault(item["project"], {}).setdefault(k, []).append(item)
+    return prev
+
+
+def _history(pid):
+    try:
+        return list(importlib.import_module(f"projects.{pid}.history").HISTORY)
+    except ModuleNotFoundError:
+        return []
+
+
+def main(argv):
+    sources.REFRESH = "--refresh" in argv
+    only = set(argv[argv.index("--only") + 1].split(",")) if "--only" in argv else None
+    unknown = (only or set()) - set(BUILT)
+    if unknown:
+        sys.exit(f"Unknown dashboard(s): {', '.join(sorted(unknown))}. Built: {', '.join(BUILT)}")
+    previous = _previous()
+
+    cards, claims, now, history = [], [], [], []
+    for num, pid in enumerate(BUILT, start=1):
+        href = f"dashboard.html?id={pid}"
+        history += [dict(h, project=pid) for h in _history(pid)]
+        if only and pid not in only:
+            prev = previous.get(pid, {})
+            if "card" in prev:
+                cards.append(prev["card"])
+            claims += prev.get("claims", [])
+            now += prev.get("now", [])
+            continue
+        t0 = time.time()
+        sources.LOG.clear()
+        try:
+            spec = importlib.import_module(f"projects.{pid}").build()
+            spec.update(id=pid, num=num)
+            spec["datasets"] = [{"name": k, "end": v} for k, v in sorted(sources.LOG.items(), key=lambda kv: kv[1])]
+            page.write_project(spec)
+            card = {k: spec.get(k) for k in CARD_KEYS}
+            card.update(href=href, datasets=spec["datasets"], n_claims=len(spec.get("claims", [])))
+            for c in spec.get("claims", []):
+                c.update(project=pid, project_title=spec["title"],
+                         href=href + ("#" + page.slug(c["panel"]) if c.get("panel") else ""))
+                claims.append(c)
+            for n in spec.get("now", []):
+                n.update(project=pid, project_title=spec["title"], href=href)
+                now.append(n)
+            print(f"[{pid}] {card['status']:<14} {time.time() - t0:5.1f}s  {len(spec.get('claims', []))} claims  {card['title']}")
+        except Exception as e:
+            traceback.print_exc()
+            prev = previous.get(pid, {})
+            card = dict(prev.get("card") or {"id": pid, "num": num, "title": pid, "question": "", "href": href},
+                        status="error", headline=f"Last run failed: {type(e).__name__}: {e}")
+            claims += prev.get("claims", [])
+            now += prev.get("now", [])
+            print(f"[{pid}] ERROR {e}")
+        cards.append(card)
+
+    generated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    page.write_hub(sorted(cards, key=lambda c: c["num"]), generated, claims, now,
+                   sorted(history, key=lambda h: h["date"], reverse=True), PLANNED)
+    print(f"{len(claims)} claims, {len(now)} current readings -> site/data/hub.js")
+    print("serve: python3 -m http.server 8778 --directory site  ->  http://localhost:8778")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

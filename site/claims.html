@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All Claims · Curiosity Lab</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+  <nav class="side" id="side" aria-label="Site"></nav>
+  <div class="main">
+    <button class="menu-btn" type="button">☰ Menu</button>
+    <div class="wrap">
+      <header>
+        <h1>All claims</h1>
+        <p class="q">Every claim we tested, across all dashboards. Filter, search, and click any claim to jump to the chart that settles it.</p>
+      </header>
+      <div class="toolbar">
+        <input class="search" id="q" type="search" placeholder="Search claims, e.g. 'toss', 'home', 'luck'" aria-label="Search claims">
+        <select class="filter" id="v" aria-label="Verdict"><option value="">Any verdict</option></select>
+        <select class="filter" id="a" aria-label="Dashboard"><option value="">All dashboards</option></select>
+        <select class="filter" id="g" aria-label="Segment"><option value="">Any segment</option></select>
+        <select class="filter" id="s" aria-label="Sort"><option value="evidence">Sort: strongest evidence first</option><option value="project">Sort: by dashboard</option></select>
+      </div>
+      <div class="toolbar"><span class="sub" id="count"></span></div>
+      <div class="claim-list" id="list"></div>
+      <footer>Verdicts: <b>Holds up</b> = beats chance after correcting for multiple tests; <b>Partly holds</b> = a small or uncorrected effect;
+        <b>Doesn't hold</b> = indistinguishable from chance; <b>Can't be tested</b> = too few cases or the data doesn't record it. See the <a href="glossary.html">glossary</a>.</footer>
+    </div>
+  </div>
+</div>
+<script src="assets/glossary.js"></script>
+<script src="assets/render.js"></script>
+<script src="data/hub.js"></script>
+<script>
+shell("claims");
+const H = window.HUB || { projects: [], claims: [] };
+const $ = id => document.getElementById(id);
+VERDICT_ORDER.forEach(v => $("v").add(new Option(VERDICT[v], v)));
+H.projects.forEach(a => $("a").add(new Option(`${a.num}. ${a.title}`, a.id)));
+[...new Set(H.claims.map(c => c.segment).filter(Boolean))].sort().forEach(s => $("g").add(new Option(s, s)));
+
+const rank = c => VERDICT_ORDER.indexOf(c.verdict) * 10 - strengthScore(c);
+function strengthScore(c) {
+  const m = c.metric; if (!m) return 0;
+  if (m.kind === "p") return Math.min(-Math.log10(Math.max(m.adj ?? m.value, 1e-4)) / 1.3, 3);
+  if (m.kind === "share") return m.value * 3;
+  if (m.kind === "auroc") return (m.value - 0.5) * 6;
+  if (m.kind === "corr") return Math.abs(m.value) * 3;
+  return 0;
+}
+const num = id => (H.projects.find(p => p.id === id) || { num: 99 }).num;
+
+// Filters live in the URL so a filtered view can be shared.
+const KEYS = ["q", "v", "a", "g", "s"];
+const params = new URLSearchParams(location.search);
+for (const k of KEYS) if (params.get(k)) $(k).value = params.get(k);
+
+function render() {
+  const q = $("q").value.trim().toLowerCase(), v = $("v").value, a = $("a").value, g = $("g").value, s = $("s").value;
+  let list = H.claims.filter(c =>
+    (!q || [c.claim, c.takeaway, c.evidence, c.project_title, c.segment].join(" ").toLowerCase().includes(q)) &&
+    (!v || c.verdict === v) && (!a || c.project === a) && (!g || c.segment === g));
+  if (s === "evidence") list.sort((x, y) => rank(x) - rank(y));
+  if (s === "project") list.sort((x, y) => num(x.project) - num(y.project));
+  $("list").innerHTML = list.length ? list.map(c => claimRow(c)).join("") :
+    `<p class="sub">${H.claims.length ? "No claims match these filters." : "No claims yet — run python run.py."}</p>`;
+  $("count").textContent = `${list.length} of ${H.claims.length} claims`;
+  const out = new URLSearchParams();
+  for (const k of KEYS) if ($(k).value && !(k === "s" && $(k).value === "evidence")) out.set(k, $(k).value);
+  history.replaceState(null, "", location.pathname + (out.toString() ? "?" + out : ""));
+}
+KEYS.forEach(k => $(k).addEventListener("input", render));
+render();
+</script>
+</body>
+</html>

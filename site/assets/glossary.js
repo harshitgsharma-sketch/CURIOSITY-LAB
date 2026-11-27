@@ -1,0 +1,27 @@
+// Plain-language definitions. The renderer underlines the first use of each term on a page.
+// topic: optional dashboard name for terms that only matter there.
+window.GLOSSARY = [
+  // ---- how we test (every dashboard)
+  { term: "Base rate", aliases: ["base rates", "by chance", "chance level"], def: "How often the outcome happens anyway. 'The toss winner won 52%' only matters next to the 50% a coin flip would give." },
+  { term: "p-value", aliases: ["p ="], def: "The chance of seeing a result at least this strong if there were really nothing there. Below 0.05 is the usual bar for 'probably real'." },
+  { term: "Holm correction", aliases: ["Holm", "adjusted p", "multiple testing", "survives correction", "multiple tests"], def: "An adjustment for running several tests on one page. With ten tests, one will often pass by luck; Holm raises the bar so the page as a whole stays honest." },
+  { term: "Effect size", aliases: ["effect sizes"], def: "How big a difference is, not just whether it exists. A huge sample can make a tiny, unimportant edge 'significant'." },
+  { term: "Permutation test", aliases: ["permutation", "shuffled", "shuffle"], def: "Shuffle the labels (e.g. the order of a batter's innings) thousands of times and see how often the shuffled data beats the real result. That share is the p-value." },
+  { term: "Fair null", aliases: ["null model", "null"], def: "The 'nothing is going on' world we compare against. It must keep everything except the claimed effect; otherwise a quirk of the data or the method can pass for a finding." },
+  { term: "Look-ahead bias", aliases: ["look-ahead", "hindsight"], def: "Accidentally using information that wasn't available at the time, such as rating a team on matches it hadn't yet played." },
+  { term: "Overlapping samples", aliases: ["non-overlapping"], def: "When data points share most of their information they aren't independent, and tests overstate how sure we can be." },
+  { term: "Bootstrap interval", aliases: ["95% interval", "95% range", "bootstrap"], def: "A range for a number found by re-sampling the data thousands of times. If a correlation's interval includes zero, the link may not exist." },
+  { term: "Wilson interval", aliases: [], def: "A 95% range for a percentage that behaves well even with small samples." },
+  { term: "Seeded randomness", aliases: ["seeded"], def: "Every simulation starts from a fixed random seed, so rebuilding the site gives exactly the same numbers." },
+  // ---- cricket
+  { term: "Luck share", aliases: ["luck shares"], topic: "Cricket", def: "How much of the spread in team win records chance alone would produce. If every match were a coin flip, some teams would still finish 9–5 and others 5–9; the luck share is that coin-flip spread divided by the real spread." },
+  { term: "True-talent spread", aliases: ["true talent", "skill spread"], topic: "Cricket", def: "The part of the spread in win records left after removing what coin flips produce: real differences in team strength." },
+  { term: "Elo rating", aliases: ["Elo", "Elo ratings"], topic: "Cricket", def: "A running strength score: winners take points from losers, more for upsets. We only use ratings from before each match, so there's no look-ahead." },
+  { term: "Close finish", aliases: ["close finishes", "close games", "close matches"], topic: "Cricket", def: "Limited-overs games won by a small margin: T20 by 10 runs or fewer or with 6 balls or fewer to spare (ODI: 20 runs / 12 balls)." },
+  { term: "Hot hand", aliases: [], topic: "Cricket", def: "The idea that a player on a good run is more likely to succeed next time than their usual form suggests." },
+  { term: "Nervous nineties", aliases: ["nineties"], topic: "Cricket", def: "The belief that batters get out between 90 and 99 more often than normal because they tense up near a century." },
+  { term: "Hazard", aliases: ["dismissal rate"], topic: "Cricket", def: "The chance of getting out at a given score, among batters who reached that score." },
+  { term: "Neutral venue", aliases: ["neutral venues", "neutral"], topic: "Cricket", def: "A ground in a country (or for the IPL, a city) that is home to neither team." },
+  { term: "Impact Player rule", aliases: ["Impact Player"], topic: "Cricket", def: "IPL rule from 2023 that lets each team swap in a substitute during the match, effectively adding a batter or bowler." },
+  { term: "Duckworth–Lewis–Stern", aliases: ["DLS", "D/L"], topic: "Cricket", def: "The method that resets targets in rain-shortened limited-overs games. We leave these games out of chasing tests because the target was changed." },
+];

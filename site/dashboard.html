@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · Curiosity Lab</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+  <nav class="side" id="side" aria-label="Site"></nav>
+  <div class="main">
+    <button class="menu-btn" type="button">☰ Menu</button>
+    <div class="wrap">
+      <div class="crumbs" id="crumbs"></div>
+      <header>
+        <div class="sub" id="kicker"></div>
+        <h1 id="title">Loading…</h1>
+        <p class="q" id="question"></p>
+      </header>
+      <div id="area"></div>
+      <footer id="foot"></footer>
+    </div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.3/plotly.min.js"></script>
+<script src="assets/glossary.js"></script>
+<script src="assets/render.js"></script>
+<script src="data/hub.js"></script>
+<script>
+const id = (new URLSearchParams(location.search).get("id") || "").replace(/[^a-z0-9_-]/g, "");
+shell(id);
+const projects = (window.HUB && HUB.projects) || [];
+if (!id || !projects.some(p => p.id === id)) {
+  document.getElementById("title").textContent = id ? "Dashboard not built yet" : "Pick a dashboard";
+  document.getElementById("area").innerHTML = `<div class="empty">Choose a dashboard from the menu, or build this one with <code>.venv/bin/python run.py --only ${esc(id || "name")}</code>.</div>`;
+} else {
+  const s = document.createElement("script");
+  s.src = `data/${id}.js`;
+  s.onload = draw;
+  s.onerror = () => { document.getElementById("title").textContent = "No data yet — run python run.py"; };
+  document.head.appendChild(s);
+}
+function draw() {
+  const A = window.PROJECT;
+  const i = projects.findIndex(a => a.id === A.id);
+  document.title = `${A.title} · Curiosity Lab`;
+  document.getElementById("kicker").textContent = `Dashboard ${A.num} of ${projects.length}`;
+  document.getElementById("title").textContent = A.title;
+  document.getElementById("question").textContent = A.question;
+  document.getElementById("crumbs").innerHTML = `<a href="index.html">Findings</a>` +
+    (i > 0 ? ` · <a href="${projects[i - 1].href}">← ${esc(projects[i - 1].title)}</a>` : "") +
+    (i >= 0 && i < projects.length - 1 ? ` · <a href="${projects[i + 1].href}">${esc(projects[i + 1].title)} →</a>` : "");
+  renderProject(A, document.getElementById("area"));
+  const ds = (A.datasets || []).map(d => `${esc(d.name)} to ${fmtMonth(d.end)}${isStale(d.end) ? " ⚠" : ""}`).join(" · ");
+  document.getElementById("foot").innerHTML = `<b>Sources:</b> ${A.sources || "–"}<br><b>Data coverage:</b> ${ds || "–"} ` +
+    `(<a href="changes.html#freshness">all data dates</a>).` + (A.gaps ? `<br><b>Known gaps:</b> ${esc(A.gaps)}` : "");
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => location.reload());
+</script>
+</body>
+</html>

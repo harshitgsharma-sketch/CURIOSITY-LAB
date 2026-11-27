@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glossary · Curiosity Lab</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+  <nav class="side" id="side" aria-label="Site"></nav>
+  <div class="main">
+    <button class="menu-btn" type="button">☰ Menu</button>
+    <div class="wrap">
+      <header>
+        <h1>Glossary</h1>
+        <p class="q">Plain-language meanings of the terms used across the site. Terms are underlined where they first appear on each page; hover for a short definition.</p>
+      </header>
+      <div class="toolbar"><input class="search" id="q" type="search" placeholder="Find a term" aria-label="Find a term"></div>
+      <section class="card"><dl class="gloss" id="list"></dl></section>
+      <div class="group-head"><h2>Verdicts</h2></div>
+      <section class="card"><dl class="gloss" id="verdicts"></dl></section>
+    </div>
+  </div>
+</div>
+<script src="assets/glossary.js"></script>
+<script src="assets/render.js"></script>
+<script src="data/hub.js"></script>
+<script>
+shell("glossary");
+const items = GLOSSARY.slice().sort((a, b) => a.term.localeCompare(b.term));
+function render() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  document.getElementById("list").innerHTML = items.filter(g => !q || (g.term + " " + g.aliases.join(" ") + " " + g.def).toLowerCase().includes(q))
+    .map(g => `<dt id="${slug(g.term)}">${esc(g.term)}${g.topic ? ` <span class="badge">${esc(g.topic)}</span>` : ""}</dt><dd>${esc(g.def)}</dd>`).join("");
+}
+document.getElementById("q").addEventListener("input", render);
+render();
+const V = {
+  "supported": "Beats chance after correcting for running several tests on the same page. Strong enough to take seriously.",
+  "mixed": "Some evidence: passes on its own but not after correcting for multiple tests, or the effect is real but too small to matter much.",
+  "not supported": "Indistinguishable from what chance produces.",
+  "descriptive": "Can't be tested: too few cases, or the data doesn't record what the claim depends on. Shown as description, not evidence.",
+};
+document.getElementById("verdicts").innerHTML = VERDICT_ORDER.map(v => `<dt class="${vcls(v)}">${vpill(v)}</dt><dd>${V[v]}</dd>`).join("") +
+  `<dt>Evidence meter</dt><dd>The bar under each claim. For a test it fills as the p-value shrinks, and the tick marks p = 0.05 (after correction when shown as "adj"). For a share (like the luck share) it shows the share itself with its 95% range.</dd>`;
+if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Changed · Curiosity Lab</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+  .hist { display: grid; gap: 10px; }
+  .hist .card { display: grid; gap: 6px; }
+  .hist .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 14px; }
+  .hist .ba div { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .hist .ba b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 2px; }
+  .hist .why { font-size: 13px; color: var(--muted); }
+  @media (max-width: 600px) { .hist .ba { grid-template-columns: 1fr; } .group-head { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="side" id="side" aria-label="Site"></nav>
+  <div class="main">
+    <button class="menu-btn" type="button">☰ Menu</button>
+    <div class="wrap">
+      <header>
+        <h1>What changed & data dates</h1>
+        <p class="q">Conclusions get revised when the tests improve. This page shows what changed and why, and how up to date each dataset is.</p>
+      </header>
+      <div class="group-head"><h2>Findings that changed</h2><span class="c" id="hc"></span></div>
+      <div class="hist" id="hist"></div>
+      <div class="group-head" id="freshness"><h2>Data dates</h2><span class="c">⚠ marks data more than 15 months old.</span></div>
+      <section class="card"><div class="tbl" style="max-height:none"><table id="fresh"></table></div></section>
+    </div>
+  </div>
+</div>
+<script src="assets/glossary.js"></script>
+<script src="assets/render.js"></script>
+<script src="data/hub.js"></script>
+<script>
+shell("changes");
+const H = window.HUB || { projects: [], history: [] };
+const projOf = id => H.projects.find(a => a.id === id) || { title: id, href: "#", status: "descriptive" };
+document.getElementById("hc").textContent = `${H.history.length} revision${H.history.length === 1 ? "" : "s"}`;
+document.getElementById("hist").innerHTML = H.history.length ? H.history.map(h => `<section class="card">
+  <h2>${esc(h.change)}</h2>
+  <span class="sub">${esc(h.date)} · <a href="${projOf(h.project).href}${h.anchor ? "#" + esc(h.anchor) : ""}">${esc(projOf(h.project).title)}</a>${h.verdict ? " · now " + vpill(h.verdict) : ""}</span>
+  <div class="ba"><div><b>Before</b>${glossify(h.before)}</div><div><b>After</b>${glossify(h.after)}</div></div>
+  <div class="why">Why: ${glossify(h.why)}</div></section>`).join("") : `<div class="empty">No revisions yet.</div>`;
+const rows = [];
+for (const a of H.projects) for (const d of a.datasets || []) rows.push({ a, d });
+rows.sort((x, y) => x.d.end.localeCompare(y.d.end));
+document.getElementById("fresh").innerHTML = `<thead><tr><th>Dataset</th><th>Used in</th><th>Data to</th><th>Age</th></tr></thead><tbody>` +
+  (rows.length ? rows.map(({ a, d }) => `<tr><td>${esc(d.name)}</td><td><a href="${a.href}">${esc(a.title)}</a></td>
+    <td>${isStale(d.end) ? "⚠ " : ""}${fmtMonth(d.end)}</td><td>${monthsOld(d.end)} months</td></tr>`).join("") : `<tr><td colspan="4">No datasets yet.</td></tr>`) + `</tbody>`;
+if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) setTimeout(() => t.scrollIntoView(), 50); }
+</script>
+</body>
+</html>

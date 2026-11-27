@@ -1,0 +1,16 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "curiosity-lab",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8778", "--directory", "site"],
+      "port": 8778
+    },
+    {
+      "name": "curiosity-lab-attach",
+      "url": "http://localhost:8778",
+      "port": 8778
+    }
+  ]
+}
