@@ -112,3 +112,14 @@ Before → after numbers for every change that moved a finding are on the site's
 | 5 | Emotion word list is short and hand-picked; use a standard lexicon (e.g. NRC/WordNet-Affect) and a random-word placebo distribution | Medium | ⏳ |
 | 6 | Fiction-only corpus to separate genre shifts from language change ('I' vs 'we') | Medium | ⏳ |
 | 7 | Word "cycles" need many words and a red-noise cycle test (Time-Cycles method) | Low | ⏳ |
+
+## Dashboard 8 · Breathe (Delhi PM2.5, OpenAQ archive)
+
+| # | Improvement | Priority | Status |
+|---|-------------|----------|--------|
+| 1 | **Diwali falls in a worsening season.** Compare with days 4–10 on *both* sides (cancels a steady rise) and run the same test on random Oct–Nov evenings | High | ✅ placebo ×0.90 vs Diwali ×1.4 |
+| 2 | **"No" for an underpowered trend.** Eight years can't rule a decline in or out; say "not proven" | High | ✅ |
+| 3 | **Missing hours.** Daily means need 18+ hourly readings; Diwali windows with gaps are dropped (6 of 9 Diwalis usable) | High | ✅ |
+| 4 | One monitor only. Add CPCB stations (needs the OpenAQ v3 API key or CPCB's portal, which blocks scripts) | Medium | ⛔ |
+| 5 | Separate stubble smoke from winter inversions with fire counts (NASA FIRMS key) and wind direction | Medium | ⛔ |
+| 6 | Weather adjustment (wind speed, boundary-layer height from ERA5) before testing the trend | Medium | ⏳ |
