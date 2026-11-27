@@ -135,3 +135,14 @@ Before → after numbers for every change that moved a finding are on the site's
 | 5 | Use IMD's official subdivision rainfall and Agmarknet mandi prices (data.gov.in key) | Medium | ⛔ |
 | 6 | Crop-specific rain: kharif-region rain for rice and pulses, Maharashtra/Karnataka rain for onions | Medium | ⏳ |
 | 7 | Adjust for overall CPI so results reflect relative food prices | Medium | ⏳ |
+
+## Dashboard 10 · Anti-Incumbency Index (TCPD Lok Dhaba, Lok Sabha)
+
+| # | Improvement | Priority | Status |
+|---|-------------|----------|--------|
+| 1 | **Seat strength mixed into the incumbency effect.** Compare within seats the party already holds: sitting MP vs new face | High | ✅ +24 → +9 points (still an advantage) |
+| 2 | **Party waves.** Every group comparison is made within party-state-election (or state-election) groups, with label shuffles inside them | High | ✅ |
+| 3 | **Takeaway misread the gap** ("about as often" for +24 points); generated from the verdicts now | High | ✅ |
+| 4 | Ticket denial is itself selective (parties drop MPs likely to lose); a close-election regression-discontinuity design would remove that bias | Medium | ⏳ |
+| 5 | Constituency names changed with the 2008 delimitation; use TCPD's constituency IDs for seat matching | Medium | ⏳ |
+| 6 | State assemblies (MLAs) — where anti-incumbency is usually claimed — and the 2024 election need Lok Dhaba's download service | Medium | ⛔ |

@@ -25,6 +25,10 @@ window.GLOSSARY = [
   // ---- orbit
   { term: "Lunar distance", aliases: ["LD"], topic: "Orbit Traffic", def: "The distance from Earth to the Moon, about 384,000 km. Asteroid passes are often measured in these." },
   { term: "Circular-shift null", aliases: ["circular shift", "shifted sunspot series"], def: "A fair test for two slowly waving series: slide one along in time by random amounts. Its rhythm stays, any real alignment breaks." },
+  { term: "AUROC", aliases: [], def: "How well a number separates two outcomes (e.g. re-elected or not). 0.5 is a coin flip, 1.0 is perfect; 0.7+ is usually called useful." },
+  // ---- incumbency
+  { term: "Incumbent", aliases: ["sitting MP", "sitting MPs", "incumbents"], topic: "Anti-Incumbency", def: "The current holder of a seat, standing again." },
+  { term: "Turncoat", aliases: ["party-switchers", "switch parties"], topic: "Anti-Incumbency", def: "A candidate standing for a different party from last time." },
   // ---- cricket
   { term: "Luck share", aliases: ["luck shares"], topic: "Cricket", def: "How much of the spread in team win records chance alone would produce. If every match were a coin flip, some teams would still finish 9–5 and others 5–9; the luck share is that coin-flip spread divided by the real spread." },
   { term: "True-talent spread", aliases: ["true talent", "skill spread"], topic: "Cricket", def: "The part of the spread in win records left after removing what coin flips produce: real differences in team strength." },

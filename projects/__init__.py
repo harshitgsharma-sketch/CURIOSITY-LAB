@@ -1,8 +1,7 @@
 """Registry of dashboards. Each built one is a package projects/<id>/ whose build() returns its page spec
 and which may define HISTORY (findings that changed) in projects/<id>/history.py."""
 
-BUILT = ["cricket", "hype", "body", "earth", "orbit", "pop", "words", "breathe", "monsoon"]
+BUILT = ["cricket", "hype", "body", "earth", "orbit", "pop", "words", "breathe", "monsoon", "incumbency"]
 
 PLANNED = [
-    {"id": "incumbency", "title": "Anti-Incumbency Index", "blurb": "Do Indian voters really throw out sitting MLAs? (TCPD Lok Dhaba)"},
 ]
