@@ -92,3 +92,12 @@ def test_rayleigh_detects_bunching():
     assert R > 0.8 and p < 0.001 and abs(mu - 1.0) < 0.3
     _, _, p2 = rayleigh(rng.uniform(0, 2 * np.pi, 20))
     assert p2 > 0.01
+
+
+def test_block_trend():
+    from shared.stats import block_trend
+    rng = np.random.default_rng(1)
+    r, p = block_trend(np.arange(60) + rng.normal(0, 5, 60), n=2000)
+    assert r > 0.8 and p < 0.01
+    r0, p0 = block_trend(rng.normal(0, 1, 60), n=2000)
+    assert p0 > 0.01

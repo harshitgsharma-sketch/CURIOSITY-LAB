@@ -100,3 +100,15 @@ Before → after numbers for every change that moved a finding are on the site's
 | 5 | Audio match rate is lower for 1950s–60s songs; check results on matched songs only, weighted by year | Medium | ⏳ |
 | 6 | Billboard's recurrent rules (removing old songs) changed in 1991 and later; split chart-life results at each rule change | Medium | ⏳ |
 | 7 | Spotify's audio-features API is closed to new apps, so songs after 2021 have no features | Low | ⛔ |
+
+## Dashboard 7 · Word Weather (Google Books Ngram)
+
+| # | Improvement | Priority | Status |
+|---|-------------|----------|--------|
+| 1 | **'OK' is mostly abbreviations.** Use 'okay' alone | High | ✅ crossover 1969 → 1996 |
+| 2 | **Corpus mix changes over time.** Use ratios to a control group (everyday nouns; 'we' for 'I') instead of raw shares | High | ✅ |
+| 3 | **Year-to-year values aren't independent.** Trend nulls shuffle 5-year blocks | High | ✅ |
+| 4 | Bigram ('all right') and unigram ('okay') shares are relative to different totals; compare with a bigram control too | Medium | ⏳ |
+| 5 | Emotion word list is short and hand-picked; use a standard lexicon (e.g. NRC/WordNet-Affect) and a random-word placebo distribution | Medium | ⏳ |
+| 6 | Fiction-only corpus to separate genre shifts from language change ('I' vs 'we') | Medium | ⏳ |
+| 7 | Word "cycles" need many words and a red-noise cycle test (Time-Cycles method) | Low | ⏳ |

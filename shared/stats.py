@@ -222,3 +222,15 @@ def rayleigh(angles):
     Rn = R * n
     p = float(np.exp(np.sqrt(1 + 4 * n + 4 * (n * n - Rn * Rn)) - (1 + 2 * n)))
     return R, float(np.arctan2(S, C) % (2 * np.pi)), min(max(p, 0.0), 1.0)
+
+
+def block_trend(values, block=5, n=10000, seed=13):
+    """Rank correlation of a yearly series with time. Neighbouring years are alike, so the null shuffles
+    whole blocks of `block` years (keeping short-run momentum) instead of single years. Returns (r, two-sided p)."""
+    y = pd.Series(np.asarray(values, float)).rank().values
+    x = np.arange(len(y), dtype=float)
+    r = float(np.corrcoef(x, y)[0, 1])
+    blocks = [y[i:i + block] for i in range(0, len(y), block)]
+    rng = np.random.default_rng(seed)
+    null = np.array([np.corrcoef(x, np.concatenate([blocks[i] for i in rng.permutation(len(blocks))]))[0, 1] for _ in range(n)])
+    return r, emp_p(null, r, "two")
