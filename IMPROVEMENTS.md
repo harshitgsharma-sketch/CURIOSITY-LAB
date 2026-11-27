@@ -65,3 +65,15 @@ Before → after numbers for every change that moved a finding are on the site's
 | 4 | **Births data stop in 2014.** Newer daily counts sit behind CDC WONDER's interactive form; scheduling (and the weekend dip) may have changed since | Medium | ⛔ |
 | 5 | India: FluNet coverage is thin and comes from a few sentinel labs; repeat with state-level IDSP data if a scriptable source appears | Medium | ⛔ |
 | 6 | Explain the effects: caesarean/induction share by weekday (CDC natality microdata) | Low | ⏳ |
+
+## Dashboard 4 · Restless Earth (USGS, GDACS)
+
+| # | Improvement | Priority | Status |
+|---|-------------|----------|--------|
+| 1 | **Aftershocks fake timing patterns.** Remove them (Gardner–Knopoff) before every timing test | High | ✅ |
+| 2 | **Trend near a magnitude cut-off.** Magnitude scales changed (mb/Ms → Mw); re-test at M6.5+ | High | ✅ drift +0.28 → +0.23 (p = 0.11) |
+| 3 | **Untested explanation in a takeaway** ("M5 rises because of more seismometers") | High | ✅ reworded as a possibility |
+| 4 | Declustering method is a choice; repeat with Reasenberg or nearest-neighbour declustering | Medium | ⏳ |
+| 5 | Moon test uses mean phase; use actual tidal stress at each epicentre (some studies find small effects for shallow thrust faults) | Medium | ⏳ |
+| 6 | Wildfires (NASA FIRMS) need a personal API key | Low | ⛔ |
+| 7 | GDACS alert criteria changed over time, so disaster-frequency trends aren't tested | Low | ⛔ |

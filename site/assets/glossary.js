@@ -17,6 +17,11 @@ window.GLOSSARY = [
   { term: "Sign test", aliases: [], def: "Count how many cases went one way (e.g. higher in January) and ask how unlikely that count is if each case were a coin flip." },
   // ---- hype
   { term: "Pageviews", aliases: ["views"], topic: "Hype Meter", def: "Times a Wikipedia article was opened by a human reader (Wikimedia filters out known bots and crawlers)." },
+  { term: "Rayleigh test", aliases: ["Rayleigh"], def: "Tests whether dates or times (on a clock or calendar that wraps round) bunch together, or are spread evenly as chance would give." },
+  // ---- earth
+  { term: "Aftershock", aliases: ["aftershocks"], topic: "Restless Earth", def: "A smaller quake triggered by a bigger one nearby, days to years later. Removed before testing timing claims, because they bunch by nature." },
+  { term: "Magnitude", aliases: ["M6+", "M7+", "M5+"], topic: "Restless Earth", def: "Earthquake size on a log scale: each step up is about 32 times more energy. M6+ quakes are recorded worldwide; smaller ones depend on local seismometers." },
+  { term: "Poisson", aliases: ["random arrivals"], def: "The pattern of events that happen independently at a steady average rate. Its counts vary by about as much as their average." },
   // ---- cricket
   { term: "Luck share", aliases: ["luck shares"], topic: "Cricket", def: "How much of the spread in team win records chance alone would produce. If every match were a coin flip, some teams would still finish 9–5 and others 5–9; the luck share is that coin-flip spread divided by the real spread." },
   { term: "True-talent spread", aliases: ["true talent", "skill spread"], topic: "Cricket", def: "The part of the spread in win records left after removing what coin flips produce: real differences in team strength." },
