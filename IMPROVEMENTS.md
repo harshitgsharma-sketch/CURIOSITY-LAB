@@ -77,3 +77,14 @@ Before → after numbers for every change that moved a finding are on the site's
 | 5 | Moon test uses mean phase; use actual tidal stress at each epicentre (some studies find small effects for shallow thrust faults) | Medium | ⏳ |
 | 6 | Wildfires (NASA FIRMS) need a personal API key | Low | ⛔ |
 | 7 | GDACS alert criteria changed over time, so disaster-frequency trends aren't tested | Low | ⛔ |
+
+## Dashboard 5 · Orbit Traffic (CelesTrak, JPL, SILSO)
+
+| # | Improvement | Priority | Status |
+|---|-------------|----------|--------|
+| 1 | **"Junk" left out dead satellites.** Count everything not working | High | ✅ 42% → 50.5%: Doesn't hold → Partly holds ("about half") |
+| 2 | **Asteroid counts measure telescopes.** Test only ~1 km+ asteroids, which surveys have essentially fully catalogued since 2000 | High | ✅ no rise (p = 0.83) |
+| 3 | **Sunspots vs re-entries: both series wave slowly**, so an ordinary correlation test overstates confidence. Use circular-shift nulls that keep each series' rhythm | High | ✅ p = 0.04, fails correction |
+| 4 | Re-entry rate depends on altitude mix (Starlink flies low by design); restrict to objects launched before 2019 | Medium | ⏳ |
+| 5 | Public catalogue omits some classified objects and all debris under ~10 cm (ESA estimates ~1 million pieces over 1 cm) | Low | ⛔ |
+| 6 | Launch outcomes (failures) need Launch Library 2, which rate-limits scripts on its free tier | Low | ⛔ |

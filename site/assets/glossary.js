@@ -22,6 +22,9 @@ window.GLOSSARY = [
   { term: "Aftershock", aliases: ["aftershocks"], topic: "Restless Earth", def: "A smaller quake triggered by a bigger one nearby, days to years later. Removed before testing timing claims, because they bunch by nature." },
   { term: "Magnitude", aliases: ["M6+", "M7+", "M5+"], topic: "Restless Earth", def: "Earthquake size on a log scale: each step up is about 32 times more energy. M6+ quakes are recorded worldwide; smaller ones depend on local seismometers." },
   { term: "Poisson", aliases: ["random arrivals"], def: "The pattern of events that happen independently at a steady average rate. Its counts vary by about as much as their average." },
+  // ---- orbit
+  { term: "Lunar distance", aliases: ["LD"], topic: "Orbit Traffic", def: "The distance from Earth to the Moon, about 384,000 km. Asteroid passes are often measured in these." },
+  { term: "Circular-shift null", aliases: ["circular shift", "shifted sunspot series"], def: "A fair test for two slowly waving series: slide one along in time by random amounts. Its rhythm stays, any real alignment breaks." },
   // ---- cricket
   { term: "Luck share", aliases: ["luck shares"], topic: "Cricket", def: "How much of the spread in team win records chance alone would produce. If every match were a coin flip, some teams would still finish 9–5 and others 5–9; the luck share is that coin-flip spread divided by the real spread." },
   { term: "True-talent spread", aliases: ["true talent", "skill spread"], topic: "Cricket", def: "The part of the spread in win records left after removing what coin flips produce: real differences in team strength." },
