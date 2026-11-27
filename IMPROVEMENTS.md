@@ -43,3 +43,14 @@ Before → after numbers for every change that moved a finding are on the site's
 - **Afghanistan men's matches are withheld by Cricsheet** (policy since 2026); every international test excludes them.
 - Cricsheet coverage starts around 2002 for ODIs/Tests and 2005 for T20Is, so "since records began" means since then.
 - Venue → home country is mapped by hand from the city; one venue name in the T20I data stays unmapped and is reported.
+
+## Dashboard 2 · Hype Meter (Wikipedia pageviews)
+
+| # | Improvement | Priority | Status |
+|---|-------------|----------|--------|
+| 1 | **Weekend test was two-sided and ran the wrong way.** Weekends are slightly *busier* overall; only desktop drops. Make the test one-sided in the claim's direction and show desktop vs mobile | High | ✅ verdict changed: Partly holds → Doesn't hold |
+| 2 | **Anniversary effect needs a placebo.** Run the identical test 100 days later | High | ✅ placebo ×0.98 (no bump) |
+| 3 | **Death list chosen with hindsight.** Famous deaths are picked because they spiked; a random sample of notable deaths (Wikidata date of death) would be fairer | Medium | ⏳ |
+| 4 | **Spike = highest day** can pick a non-death event for long-lived celebrities; use known death dates from Wikidata | Medium | ⏳ |
+| 5 | Wikipedia-wide traffic drift (apps, AI answers) is divided out with the aggregate series; check with a matched set of living people instead | Medium | ⏳ |
+| 6 | Hype cycle shapes are descriptive only; a fair test would need a defined null (e.g. random-walk attention) | Low | ⏳ |

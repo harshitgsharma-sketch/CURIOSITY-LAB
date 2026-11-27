@@ -13,6 +13,10 @@ window.GLOSSARY = [
   { term: "Bootstrap interval", aliases: ["95% interval", "95% range", "bootstrap"], def: "A range for a number found by re-sampling the data thousands of times. If a correlation's interval includes zero, the link may not exist." },
   { term: "Wilson interval", aliases: [], def: "A 95% range for a percentage that behaves well even with small samples." },
   { term: "Seeded randomness", aliases: ["seeded"], def: "Every simulation starts from a fixed random seed, so rebuilding the site gives exactly the same numbers." },
+  { term: "Placebo test", aliases: ["placebo", "placebo check"], def: "Running the exact same test where no effect should exist (another month, another date). If the placebo 'finds' something too, the method is fooling us." },
+  { term: "Sign test", aliases: [], def: "Count how many cases went one way (e.g. higher in January) and ask how unlikely that count is if each case were a coin flip." },
+  // ---- hype
+  { term: "Pageviews", aliases: ["views"], topic: "Hype Meter", def: "Times a Wikipedia article was opened by a human reader (Wikimedia filters out known bots and crawlers)." },
   // ---- cricket
   { term: "Luck share", aliases: ["luck shares"], topic: "Cricket", def: "How much of the spread in team win records chance alone would produce. If every match were a coin flip, some teams would still finish 9–5 and others 5–9; the luck share is that coin-flip spread divided by the real spread." },
   { term: "True-talent spread", aliases: ["true talent", "skill spread"], topic: "Cricket", def: "The part of the spread in win records left after removing what coin flips produce: real differences in team strength." },

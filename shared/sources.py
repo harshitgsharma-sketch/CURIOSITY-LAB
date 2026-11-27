@@ -8,6 +8,7 @@
 """
 import pickle
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -33,24 +34,36 @@ def path(name: str) -> Path:
     return DATA_DIR / name
 
 
-def get(url: str, name: str, max_age: float = 7 * DAY, timeout: int = 120) -> bytes:
-    """Download url into data/name unless a fresh copy exists. A stale copy beats nothing."""
+def get(url: str, name: str, max_age: float = 7 * DAY, timeout: int = 120, retries: int = 3, pause: float = 0.0) -> bytes:
+    """Download url into data/name unless a fresh copy exists. Retries with backoff (rate limits,
+    flaky servers); a stale copy beats nothing. 404s are not retried."""
     p = path(name)
     if p.exists() and not REFRESH and time.time() - p.stat().st_mtime < max_age:
         return p.read_bytes()
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
-            body = r.read()
-        if not body:
-            raise ValueError("empty response")
-        tmp = p.with_suffix(p.suffix + ".part")
-        tmp.write_bytes(body)
-        tmp.replace(p)
-        return body
-    except Exception:
-        if p.exists():
-            return p.read_bytes()
-        raise
+    err = None
+    for attempt in range(retries):
+        try:
+            if pause:
+                time.sleep(pause)
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+                body = r.read()
+            if not body:
+                raise ValueError("empty response")
+            tmp = p.with_suffix(p.suffix + ".part")
+            tmp.write_bytes(body)
+            tmp.replace(p)
+            return body
+        except urllib.error.HTTPError as e:
+            err = e
+            if e.code == 404:
+                break
+            time.sleep(2 * (attempt + 1))
+        except Exception as e:
+            err = e
+            time.sleep(2 * (attempt + 1))
+    if p.exists():
+        return p.read_bytes()
+    raise err
 
 
 def cached(name: str, deps, fn, version: int = 1):

@@ -57,6 +57,10 @@ def line(x, y, name, color="--accent", width=1.8, dash=None, axis=None, fill=Non
     return t
 
 
+def series_line(s: pd.Series, name, color="--accent", **kw):
+    return line(xs(s.index), ys(s.values), name, color, **kw)
+
+
 def band(x, lo, hi, name, color="--accent@0.15"):
     """Shaded interval between lo and hi (two traces)."""
     return [line(x, hi, name + " upper", "--line", width=0, legend=False, hover="skip"),
@@ -256,3 +260,44 @@ def read_hub():
         return json.loads(f.read_text()[len("window.HUB = "):-2])
     except Exception:
         return {}
+
+
+# ------------------------------------------------------------------- verdict helpers
+
+LEAD = {"supported": "Yes", "mixed": "Probably, but not proven", "not supported": "No", "descriptive": "Can't tell"}
+
+
+def verdict(p, adj, effect_ok=True):
+    """Holds up = passes after Holm correction AND the effect is big enough to matter;
+    Partly holds = passes only before correction, or real but too small; Doesn't hold otherwise."""
+    if p is None or not np.isfinite(p):
+        return "descriptive"
+    if adj < 0.05:
+        return "supported" if effect_ok else "mixed"
+    return "mixed" if p < 0.05 else "not supported"
+
+
+def holm_family(pvals: dict):
+    """{name: p} -> {name: Holm-adjusted p}, for the primary tests on one page."""
+    from .stats import holm
+    keys = list(pvals)
+    return dict(zip(keys, holm([pvals[k] for k in keys])))
+
+
+def tests_table(names, fam, adj, verdicts):
+    """Method panel listing every test on the page with raw and corrected p-values."""
+    return method(table(
+        "Every test on this page, corrected for multiple testing",
+        f"{len(fam)} tests on one page: by chance alone some could pass at p < 0.05. The Holm correction raises the bar so the page as a whole stays honest.",
+        ["Test", "p-value", "Holm-adjusted", "Verdict"],
+        [[names[k], fmt_p(fam[k]), fmt_p(adj[k]).replace("p ", ""), vpill(verdicts.get(k, "descriptive"))] for k in fam]))
+
+
+def summary_html(claims):
+    return "<ul>" + "".join(f"<li><b>{c['claim']}</b> — {VERDICT_WORD.get(c['verdict'], c['verdict'])}. {c['takeaway']} "
+                            f"<span class='sub'>{c['evidence']}</span></li>" for c in claims) + "</ul>"
+
+
+def status_of(claims):
+    v = [c["verdict"] for c in claims]
+    return "supported" if "supported" in v else ("mixed" if "mixed" in v else ("not supported" if "not supported" in v else "descriptive"))
