@@ -88,3 +88,15 @@ Before → after numbers for every change that moved a finding are on the site's
 | 4 | Re-entry rate depends on altitude mix (Starlink flies low by design); restrict to objects launched before 2019 | Medium | ⏳ |
 | 5 | Public catalogue omits some classified objects and all debris under ~10 cm (ESA estimates ~1 million pieces over 1 cm) | Low | ⛔ |
 | 6 | Launch outcomes (failures) need Launch Library 2, which rate-limits scripts on its free tier | Low | ⛔ |
+
+## Dashboard 6 · Pop Song Evolution (Billboard Hot 100, Spotify features)
+
+| # | Improvement | Priority | Status |
+|---|-------------|----------|--------|
+| 1 | **Significant change in the wrong direction counted as partial support** (chart life fell, not rose). Verdicts now check direction | High | ✅ Partly holds → Doesn't hold |
+| 2 | **Songs within a year aren't independent.** Era tests reshuffle whole years; trend tests shuffle 5-year blocks | High | ✅ |
+| 3 | **Untested explanation in wording** (album weeks flooding the chart) replaced with a measured count | High | ✅ |
+| 4 | Remastering makes old songs louder on Spotify, shrinking the loudness gap; use original-release loudness where available | Medium | ⛔ |
+| 5 | Audio match rate is lower for 1950s–60s songs; check results on matched songs only, weighted by year | Medium | ⏳ |
+| 6 | Billboard's recurrent rules (removing old songs) changed in 1991 and later; split chart-life results at each rule change | Medium | ⏳ |
+| 7 | Spotify's audio-features API is closed to new apps, so songs after 2021 have no features | Low | ⛔ |
