@@ -156,7 +156,7 @@ def build():
                 f"{P.LEAD[v['sun']]}: years with more sunspots see more objects re-enter (correlation {sd['r']:+.2f}; shifted sunspot series give {sd['lo']:+.2f} to {sd['hi']:+.2f}). "
                 "A busy Sun heats and swells the upper atmosphere, adding drag.",
                 f"Yearly re-entry rate {sd['years'][0]}–{sd['years'][-1]} (trend removed) vs sunspot number; circular-shift permutation {P.fmt_p(sd['p'])}.",
-                v["sun"], "The Sun and falling satellites", None, {"kind": "corr", "value": sd["r"], "lo": sd["lo"], "hi": sd["hi"]}),
+                v["sun"], "The Sun and falling satellites", None, {"kind": "corr", "value": sd["r"]}),   # the shifted-null range isn't a confidence interval
         P.claim("or-neo", "Asteroid near-misses are becoming more common",
                 f"{P.LEAD[v['neo']] if v['neo'] != 'supported' else 'Yes'}: recorded close passes have soared ({small['first']:.0f} a year in the early 2000s → {small['last']:.0f}), "
                 f"but for big (~1 km+) asteroids, which surveys have tracked fully since about 2000, it's {big['first']:.1f} → {big['last']:.1f} a year. More watching, not more asteroids.",

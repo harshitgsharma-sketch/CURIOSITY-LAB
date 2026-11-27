@@ -158,3 +158,7 @@ a.claim:hover { border-color: var(--accent); text-decoration: none; }
 .dash-cards .planned { color: var(--muted); border-style: dashed; }
 .empty { background: var(--card); border: 1px dashed var(--line); border-radius: 10px; padding: 18px; color: var(--muted); }
 @media (max-width: 600px) { .wrap { padding: 16px 16px 40px; } input.search { min-width: 0; flex: 1 1 100%; } .toolbar select.filter { flex: 1 1 140px; } }
+.meter { width: 150px; }
+.meter .cap { white-space: normal; }
+.seg { flex-wrap: wrap; max-width: 100%; }
+.toolbar > span { max-width: 100%; min-width: 0; }

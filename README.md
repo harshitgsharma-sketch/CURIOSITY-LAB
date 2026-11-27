@@ -6,18 +6,18 @@ The hub page leads with findings across all dashboards (claims grouped by verdic
 
 ## Dashboards
 
-| # | Dashboard | Question | Data | Status |
-|---|-----------|----------|------|--------|
-| 1 | **Luck or Skill?** | Which popular cricket beliefs survive a fair test against chance? | [Cricsheet](https://cricsheet.org/downloads/) ball-by-ball (Tests, ODIs, T20Is, IPL) | Built |
-| 2 | Monsoon to Plate | Does a weak monsoon really push up food prices? | IMD rainfall, mandi prices (data.gov.in) | Planned |
-| 3 | Hype Meter | Do attention spikes fade on a predictable curve? | Wikipedia pageviews API | Planned |
-| 4 | Word Weather | Which words rise and fall in books? | Google Books Ngram | Planned |
-| 5 | Breathe | What drives India's bad-air days? | OpenAQ / CPCB | Planned |
-| 6 | The Body's Calendar | Births by day of year, flu seasons | US births (FiveThirtyEight), WHO FluNet | Planned |
-| 7 | Restless Earth | Do quakes, fires and disasters cluster beyond chance? | USGS, NASA FIRMS, GDACS | Planned |
-| 8 | Orbit Traffic | Launch cadence, crowded orbits, near-Earth asteroids | CelesTrak, Launch Library 2, NASA NeoWs | Planned |
-| 9 | Pop Song Evolution | Are hits getting shorter? | Billboard Hot 100 open dataset | Planned |
-| 10 | Anti-Incumbency Index | Do Indian voters throw out sitting MLAs? | TCPD Lok Dhaba | Planned |
+| # | Dashboard | Question | Data |
+|---|-----------|----------|------|
+| 1 | **Luck or Skill?** | Which popular cricket beliefs survive a fair test against chance? | [Cricsheet](https://cricsheet.org/downloads/) ball-by-ball (Tests, ODIs, T20Is, IPL) |
+| 2 | **Hype Meter** | Does attention rise and fade in predictable ways? | Wikimedia pageviews API |
+| 3 | **The Body's Calendar** | Which rhythms in births and flu are real? | US births by day (FiveThirtyEight), WHO FluNet |
+| 4 | **Restless Earth** | Do earthquakes follow the Moon, the clock or the calendar? | USGS ComCat, GDACS |
+| 5 | **Orbit Traffic** | How crowded is space getting? | CelesTrak SATCAT, JPL close approaches, SILSO sunspots |
+| 6 | **Pop Song Evolution** | Are hits getting shorter, sadder and louder? | Billboard Hot 100 (UT Data mirror), Spotify features (TidyTuesday) |
+| 7 | **Word Weather** | What do two centuries of books say about us? | Google Books Ngram |
+| 8 | **Breathe** | What drives Delhi's bad-air days? | OpenAQ archive (US Embassy New Delhi PM2.5) |
+| 9 | **Monsoon to Plate** | Do weak monsoons push up food prices? | ERA5 rain (Open-Meteo), WFP prices (HDX), NOAA ONI |
+| 10 | **Anti-Incumbency Index** | Do Indian voters throw out sitting MPs? | TCPD Lok Dhaba (Lok Sabha 1962–2019) |
 
 ## Run it
 
@@ -27,7 +27,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 python3 -m http.server 8778 --directory site
 ```
 
-Open http://localhost:8778. Downloads are cached in `data/` (not committed); the cricket build takes about a minute after the first download (~70 MB of zips).
+Open http://localhost:8778. Downloads are cached in `data/` (not committed). A full build takes about 1½ minutes once data is cached; the first run downloads everything (~150 MB, about 15 minutes — the Delhi air archive is ~3,500 small files).
 
 ```bash
 .venv/bin/python -m pytest -q tests
@@ -57,5 +57,14 @@ See [IMPROVEMENTS.md](IMPROVEMENTS.md) for each dashboard's critical review and 
 
 ## Known gaps
 
-- **Cricket:** Cricsheet withholds all matches involving Afghanistan's men's team. No match start times, so dew and day/night effects can't be tested. Women's cricket is a planned extension.
-- The statistical cycle tools from Time-Cycles (spectral tests, turning points) were not carried over; `shared/` keeps only general-purpose tests.
+- **Cricket:** Cricsheet withholds all matches involving Afghanistan's men's team; no start times, so dew/day-night can't be tested; women's cricket planned.
+- **Hype Meter:** pageviews start July 2015; article lists are hand-picked examples.
+- **Body's Calendar:** daily US births end in 2014 (newer data sit behind CDC WONDER's form); FluNet coverage varies by country.
+- **Restless Earth:** NASA FIRMS (wildfires) needs a personal API key; GDACS alerts shown but not tested.
+- **Orbit Traffic:** Launch Library 2 rate-limits scripts and NASA NeoWs needs a key, so launches come from SATCAT and asteroids from JPL's API.
+- **Pop Song Evolution:** Spotify's audio-features API is closed to new apps; features stop in 2021.
+- **Word Weather:** the Ngram corpus ends in 2022.
+- **Breathe:** OpenAQ's API needs a key and CPCB's portal blocks scripts, so only the US Embassy monitor (public archive) is used.
+- **Monsoon to Plate:** IMD rainfall and Agmarknet prices need a data.gov.in key; ERA5 reanalysis and WFP prices stand in.
+- **Anti-Incumbency:** Lok Dhaba's download service didn't answer scripts; TCPD's GitHub has Lok Sabha only, to 2019 (no MLAs, no 2024).
+- The cycle tools from Time-Cycles (spectral tests, turning points) weren't carried over; `shared/` keeps general-purpose tests.
