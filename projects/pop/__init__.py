@@ -170,7 +170,14 @@ def build():
     evidence = f"{len(songs):,} songs on {len(c):,} weekly chart rows; {len(holds)} of {len(claims)} claims hold up after correcting for {len(fam)} tests."
     now = [P.now_item("No. 1 on the Hot 100", str(top["title"]), f"{top['performer']}, week of {c['chart_week'].max():%d %b %Y}.", "low"),
            P.now_item(f"Songs debuting in {int(per_year.index[-1])}", f"{int(per_year.iloc[-1]):,}", f"2000s average: {per_year.loc[2000:2009].mean():.0f} a year.", "medium")]
-    return {"title": "Pop Song Evolution", "question": "Are hit songs really getting shorter, sadder and louder?",
+    local_html = (f"<p>The Hot 100 is an American chart, but its trends reach every phone in Udaipur: hits are about "
+                  f"<b>{int(round((dur['early'] - dur['late']) * 60))} seconds shorter</b> than in the 2000s, louder, and more often in minor keys.</p><ul>"
+                  "<li><b>Bollywood and Indian independent music aren't covered</b>: there's no open, long-running Indian chart with audio features. "
+                  "If Spotify-style data for Indian charts becomes available, the same tests can run on it.</li>"
+                  "<li><b>Why shorter?</b> Streaming pays per play, which rewards short songs — a likely reason, but this page only measures the change.</li></ul>")
+    story = P.story("Every generation says music is getting worse. What can be measured: are hits shorter, sadder, louder — and do they stick around longer?",
+                    local_html, f"Hits are {int(round((dur['early'] - dur['late']) * 60))} s shorter than in the 2000s; Indian charts aren't in the data.")
+    return {"title": "Pop Song Evolution", "story": story, "question": "Are hit songs really getting shorter, sadder and louder?",
             "status": P.status_of(claims), "headline": P.summary_html(claims), "takeaway": takeaway, "evidence": evidence,
             "sources": "<a href='https://github.com/utdata/rwd-billboard-data'>Billboard Hot 100 weekly charts</a> (UT Data mirror); "
                        "<a href='https://github.com/rfordatascience/tidytuesday/tree/master/data/2021/2021-09-14'>Spotify audio features</a> (TidyTuesday, 2021).",

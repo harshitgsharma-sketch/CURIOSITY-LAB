@@ -120,7 +120,7 @@
     return max;
   }
   window.dataBadge = end => end ? `<span class="badge ${isStale(end) ? "stale" : ""}" title="${isStale(end) ? "This data is more than 15 months old" : "Latest data point"}">` +
-    `${isStale(end) ? "⚠ " : ""}Data to ${fmtMonth(end)}</span>` : "";
+    `${isStale(end) ? "Old data · " : ""}Data to ${fmtMonth(end)}</span>` : "";
 
   // ------------------------------------------------------------ segment switch
   // A dashboard can split its panels into segments (e.g. cricket formats). The choice is remembered
@@ -147,9 +147,9 @@
     const side = document.getElementById("side");
     if (!side) return;
     const link = (href, label, key) => `<a class="nav" href="${href}" ${key === active ? 'aria-current="page"' : ""}><span>${label}</span></a>`;
-    side.innerHTML = `<a class="brand" href="index.html">Curiosity Lab</a>
+    side.innerHTML = `<a class="brand" href="index.html">Curiosity Lab</a><span class="place">Popular claims, tested. Read from Udaipur.</span>
       ${link("index.html", "Findings", "home")}
-      ${link("now.html", "Where things stand now", "now")}
+      ${link("now.html", "Udaipur today & latest readings", "now")}
       ${link("claims.html", "All claims", "claims")}
       <h3>Dashboards</h3>
       ${H.projects.map(a => `<a class="nav ${vcls(a.status)}" href="${a.href}" ${a.id === active ? 'aria-current="page"' : ""} title="${esc(VERDICT[a.status] || a.status)}">
@@ -166,16 +166,18 @@
   // ------------------------------------------------------------ claims
   window.claimRow = function (c, opts = {}) {
     const meta = [opts.project === false ? null : c.project_title, c.segment].filter(Boolean).join(" · ");
+    const local = (c.tags || []).some(t => t === "udaipur" || t === "rajasthan" || t === "india");
     return `<a class="claim ${vcls(c.verdict)}" href="${c.href}">
       <span class="t">${esc(c.claim)}</span>
       <span class="m">${opts.pill === false ? "" : vpill(c.verdict) + "<br>"}${meter(c.metric, c.verdict)}</span>
       <span class="s">${glossify(c.takeaway, true)} ${opts.evidence === false ? "" : `<span class="meta">${glossify(c.evidence, true)}</span>`}</span>
-      <span class="meta">${esc(meta)}</span></a>`;
+      <span class="meta">${local ? `<span class="local-flag">${(c.tags || []).includes("udaipur") ? "Udaipur" : (c.tags || []).includes("rajasthan") ? "Rajasthan" : "India"}</span> · ` : ""}${esc(meta)}</span></a>`;
   };
 
   // ------------------------------------------------------------ panels
   function cell(v) {
     if (v && typeof v === "object" && "pill" in v) return `<span class="pill ${v.tone || "none"}">${esc(v.pill)}</span>`;
+    if (typeof v === "number" && Number.isInteger(v) && v >= 1800 && v <= 2100) return String(v);   // years
     if (typeof v === "number") return Math.abs(v) >= 100 ? v.toLocaleString("en-GB", { maximumFractionDigits: 0 }) : (Math.round(v * 100) / 100).toString();
     return v == null ? "–" : esc(v);
   }
@@ -217,22 +219,28 @@
     return { card, draw };
   }
 
-  // Dashboard page: verdict → now → key evidence → supporting → method (collapsed) → sources.
+  // Dashboard page: story (question → finding → what it means in Udaipur) → close to home → now →
+  // key evidence → supporting → method (collapsed) → sources.
   window.renderProject = function (A, root) {
     const roleOf = p => p.role || "support";
-    const groups = [["now", "Where things stand now"], ["key", "The evidence that settles it"], ["support", "Supporting detail"]];
+    const groups = [["local", "Close to home: Udaipur & Rajasthan"], ["now", "Where things stand now"], ["key", "The evidence that settles it"], ["support", "Supporting detail"]];
     const ordered = [...groups.map(g => g[0]), "method"].flatMap(r => A.panels.filter(p => roleOf(p) === r));
     const segs = A.segments || [...new Set(A.panels.map(p => p.segment).filter(Boolean))];
     const hasSegs = segs.length > 1;
     root.innerHTML = `
-      <div class="verdict-block ${vcls(A.status)}">
-        ${vpill(A.status)}
-        <p class="take">${glossify(A.takeaway || "")}</p>
-        <div class="ev">${glossify(A.evidence || "")}</div>
-        <details class="more"><summary>Full technical summary</summary><div>${A.headline || ""}</div></details>
-      </div>
+      <article class="story ${vcls(A.status)}">
+        ${A.story && A.story.hook ? `<p class="hook">${glossify(A.story.hook)}</p>` : ""}
+        <div class="finding">
+          ${vpill(A.status)}
+          <p class="take">${glossify(A.takeaway || "")}</p>
+          <p class="ev">${glossify(A.evidence || "")}</p>
+        </div>
+        ${A.story && A.story.local ? `<div class="local-take"><h2>What it means if you live in Udaipur</h2>${A.story.local}</div>` : ""}
+        <details class="more"><summary>Every claim on this page, in one list</summary><div>${A.headline || ""}</div></details>
+      </article>
       ${hasSegs ? `<div class="toolbar"><label>${esc(A.segment_label || "Show")}</label><span id="mk"></span></div>` : ""}
-      <nav class="toc" aria-label="On this page">${ordered.map(p => `<a href="#${slug(p.title)}">${esc(p.title)}</a>`).join("")}</nav>
+      <details class="toc-fold" ${matchMedia("(max-width: 600px)").matches ? "" : "open"}><summary>On this page (${ordered.length})</summary>
+        <nav class="toc" aria-label="On this page">${ordered.map(p => `<a href="#${slug(p.title)}">${esc(p.title)}</a>`).join("")}</nav></details>
       <div id="sections"></div>`;
     const sec = root.querySelector("#sections");
     let n = 0;
@@ -240,8 +248,8 @@
     for (const [r, label] of groups) {
       const ps = A.panels.filter(p => roleOf(p) === r);
       if (!ps.length) continue;
-      sec.insertAdjacentHTML("beforeend", `<div class="section-title">${label}</div>`);
-      const grid = document.createElement("div"); grid.className = "grid"; sec.appendChild(grid);
+      sec.insertAdjacentHTML("beforeend", `<h2 class="section-title ${r === "local" ? "local" : ""}">${label}</h2>`);
+      const grid = document.createElement("div"); grid.className = "grid" + (r === "local" ? " local" : ""); sec.appendChild(grid);
       for (const p of ps) { const m = makeCard(p, ++n); grid.appendChild(m.card); draws.push(m); }
     }
     const meth = A.panels.filter(p => roleOf(p) === "method");

@@ -69,14 +69,24 @@ def build():
     close = im[im["prev_margin"] < 5]["won"].mean()
     safe = im[im["prev_margin"] >= 15]["won"].mean()
 
-    fam = {"lose": p_lose, "disadvantage": adv["p"], "era": p_era, "turncoat": turn["p"], "women": women["p"], "margin": p_margin}
+    # ---- Rajasthan and Udaipur
+    is_rj = inc["State_Name"].astype(str).eq("Rajasthan")
+    rj = stratified_gap(inc["won"], is_rj, inc["Year"].astype(str), seed=T.seed_for("inc", "rajasthan"))   # same election, rest of India
+    rj_year = inc[is_rj].groupby("Year")["won"].agg(["mean", "size"])
+    seat = df[(df["State_Name"].astype(str) == "Rajasthan") & (df["Constituency_Name"].astype(str).str.upper().str.strip() == "UDAIPUR") & df["won"]]
+    seat = seat.drop_duplicates("Year").sort_values("Year")
+    flips = int((seat["Party"].astype(str).str.replace(r"\(.*\)", "", regex=True).str.strip().ne(
+        seat["Party"].astype(str).str.replace(r"\(.*\)", "", regex=True).str.strip().shift())).iloc[1:].sum())
+    ud_inc = df[(df["State_Name"].astype(str) == "Rajasthan") & (df["Constituency_Name"].astype(str).str.upper().str.strip() == "UDAIPUR") & df["Incumbent"]]
+    fam = {"lose": p_lose, "disadvantage": adv["p"], "era": p_era, "turncoat": turn["p"], "women": women["p"], "margin": p_margin, "rajasthan": rj["p"]}
     adj = P.holm_family(fam)
     v = {"lose": P.verdict(p_lose, adj["lose"], k_inc / n_inc < 0.45),
          "disadvantage": P.verdict(adv["p"], adj["disadvantage"], adv["gap"] <= -0.05) if adv["gap"] < 0 else "not supported",
          "era": P.verdict(p_era, adj["era"], obs_era <= -0.05) if obs_era < 0 else "not supported",
          "turncoat": P.verdict(turn["p"], adj["turncoat"], turn["gap"] <= -0.05) if turn["gap"] < 0 else "not supported",
          "women": P.verdict(women["p"], adj["women"], women["gap"] <= -0.05) if women["gap"] < 0 else "not supported",
-         "margin": P.verdict(p_margin, adj["margin"], au >= 0.6)}
+         "margin": P.verdict(p_margin, adj["margin"], au >= 0.6),
+         "rajasthan": P.verdict(rj["p"], adj["rajasthan"], rj["gap"] <= -0.05) if rj["gap"] < 0 else "not supported"}
     pts = lambda x: f"{100 * x:+.0f} points"
     claims = [
         P.claim("in-lose", "Most sitting MPs who stand again lose",
@@ -111,7 +121,29 @@ def build():
                 v["margin"], "Previous margin and re-election", None, {"kind": "auroc", "value": au}),
     ]
 
+    claims.append(P.claim("in-rajasthan", "Rajasthan is tougher on sitting MPs than the rest of India",
+                          (f"{('Not clearly' if v['rajasthan'] == 'not supported' else P.LEAD[v['rajasthan']]) if rj['gap'] < 0 else 'No'}: Rajasthan's sitting MPs who stood again won {P.pct(rj['rate_group'])} of the time vs "
+                           f"{P.pct(rj['rate_other'])} elsewhere in the same elections ({pts(rj['gap'])}). The state swings hard with national waves — "
+                           f"{P.pct(rj_year['mean'].max())} re-elected in {int(rj_year['mean'].idxmax())}, {P.pct(rj_year['mean'].min())} in {int(rj_year['mean'].idxmin())}."),
+                          f"{rj['n_group']} Rajasthan re-contests; compared within each election, {P.fmt_p(rj['p'])}.",
+                          v["rajasthan"], "Rajasthan's MPs, election by election", None, {"kind": "p", "value": rj["p"], "adj": adj["rajasthan"]}, tags=["rajasthan"]))
+    claims.append(P.claim("in-assembly", "Rajasthan throws out its state government every five years",
+                          "Can't be tested here: it's a claim about the state assembly (MLAs), and TCPD's assembly results aren't available to scripts.",
+                          "Lok Sabha results only in this dataset.", "descriptive", "Rajasthan's MPs, election by election", None, tags=["rajasthan"]))
+
     panels = []
+    panels.append(P.local(P.chart(
+        "Rajasthan's MPs, election by election",
+        "Share of Rajasthan's sitting MPs who stood again and won (orange), against the rest of India (grey). Bar labels: how many stood again in Rajasthan.",
+        [P.bars([str(y) for y in by_year.index], P.ys(by_year["mean"].values), "All India", "--muted@0.55"),
+         P.bars([str(y) for y in rj_year.index], P.ys(rj_year["mean"].values), "Rajasthan", "--accent-2", text=[f"{int(n_)}" for n_ in rj_year["size"]])],
+        {"yaxis": {"tickformat": ".0%", "range": [0, 1.05]}}, [P.hline(0.5, "--muted", "dash")], wide=True)))
+    panels.append(P.local(P.table(
+        "Udaipur's Lok Sabha seat since 1962",
+        f"Winner of each general election in Udaipur. The seat changed party {flips} times in {len(seat) - 1} elections; "
+        f"{int(ud_inc['won'].sum())} of {len(ud_inc)} sitting MPs who stood again kept it.",
+        ["Year", "Winner", "Party", "Margin", "Sitting MP?"],
+        [[int(r.Year), str(r.Candidate).title(), r.Party, f"{r.Margin_Percentage:.1f} pts", "yes" if r.Incumbent else "–"] for r in seat.itertuples()])))
     last = by_year.index.max()
     tiles = [{"value": P.pct(by_year.loc[last, "mean"]), "label": f"Sitting MPs re-elected in {last} ({int(by_year.loc[last, 'size'])} stood again)"},
              {"value": P.pct(k_inc / n_inc), "label": "Long-run re-election rate, 1967–2019"},
@@ -152,7 +184,7 @@ def build():
         [P.bars([s_.replace("_", " ") for s_ in st.index], P.ys(st["mean"].values), "Re-elected", "--c4", horizontal=True, hover="%{y}: %{x:.0%}<extra></extra>")],
         {"xaxis": {"tickformat": ".0%"}, "showlegend": False, "margin": {"l": 140}}, [P.vline(0.5, "--muted", "dash")], height=520)))
     names_t = {"lose": "Most incumbents lose", "disadvantage": "Incumbency penalty vs same party", "era": "Lower re-election since 1991",
-               "turncoat": "Turncoats punished", "women": "Women re-elected less", "margin": "Narrow winners lose"}
+               "turncoat": "Turncoats punished", "women": "Women re-elected less", "margin": "Narrow winners lose", "rajasthan": "Rajasthan tougher than India"}
     panels.append(P.tests_table(names_t, fam, adj, v))
     panels.append(P.method(P.note("How each claim was tested", f"""<ul>
 <li><b>Data:</b> TCPD's Lok Dhaba candidate histories for Lok Sabha general elections 1962–2019 (by-polls and the small 1985/1992 state polls left out). 'Incumbent' = the sitting MP for that seat standing again.</li>
@@ -169,8 +201,24 @@ def build():
                 + (f"Party-switchers are the ones voters punish ({pts(turn['gap'])}). " if v["turncoat"] == "supported" else "")
                 + (f"A narrow win last time is the clearest warning sign ({P.pct(close)} re-elected vs {P.pct(safe)} for safe seats)." if v["margin"] == "supported" else ""))
     evidence = f"{len(gen):,} candidacies across {gen['Year'].nunique()} elections; {len(holds)} of {len(claims)} claims hold up after correcting for {len(fam)} tests."
-    now = [P.now_item(f"Sitting MPs re-elected in {last}", P.pct(by_year.loc[last, "mean"]), f"{int(by_year.loc[last, 'size'])} stood again; long-run {P.pct(k_inc / n_inc)}.", "medium", "India")]
-    return {"title": "Anti-Incumbency Index", "question": "Do Indian voters really throw out sitting MPs?",
+    last_seat = seat.iloc[-1]
+    now_local = [P.now_item(f"Udaipur MP elected {int(last_seat['Year'])}", str(last_seat["Candidate"]).title(),
+                            f"{last_seat['Party']}, won by {last_seat['Margin_Percentage']:.0f} points. The seat has changed party {flips} times since 1962.", "low", place="udaipur"),
+                 P.now_item(f"Rajasthan MPs re-elected in {int(rj_year.index.max())}", P.pct(rj_year['mean'].iloc[-1]),
+                            f"{int(rj_year['size'].iloc[-1])} stood again; Rajasthan long-run {P.pct(rj['rate_group'])}, India {P.pct(k_inc / n_inc)}.", "medium", place="rajasthan")]
+    now = now_local + [P.now_item(f"Sitting MPs re-elected in {last}", P.pct(by_year.loc[last, "mean"]), f"{int(by_year.loc[last, 'size'])} stood again; long-run {P.pct(k_inc / n_inc)}.", "medium", "India")]
+    now = [dict(n, place=n.get("place") or "india") for n in now]
+    big_margin = seat[seat["Margin_Percentage"] >= 15]
+    local_html = (f"<p>Udaipur has changed party {flips} times in {len(seat) - 1} Lok Sabha elections since 1962, and "
+                  f"{int(ud_inc['won'].sum())} of {len(ud_inc)} sitting MPs who stood again kept the seat. "
+                  f"Across Rajasthan, sitting MPs win {P.pct(rj['rate_group'])} of re-contests — {('below' if rj['gap'] < 0 else 'above')} the {P.pct(rj['rate_other'])} elsewhere in the same elections.</p><ul>"
+                  f"<li><b>What decides it here?</b> National waves: Rajasthan's re-election rate swings from {P.pct(rj_year['mean'].min())} to {P.pct(rj_year['mean'].max())} between elections, "
+                  f"much more than any individual MP's record.</li>"
+                  f"<li><b>Safe-looking seats aren't safe:</b> across India, MPs who won by 15+ points were re-elected only {P.pct(safe)} of the time.</li>"
+                  f"<li><b>Switching parties is what voters punish</b> ({pts(turn['gap'])} for turncoat MPs). The state assembly's famous five-year swing can't be checked with this data.</li></ul>")
+    story = P.story("Rajasthan is famous for throwing out its government every five years. Do voters here — and across India — really punish whoever is in the seat?",
+                    local_html, f"Udaipur's seat has changed party {flips} times since 1962; Rajasthan re-elects {P.pct(rj['rate_group'])} of sitting MPs who stand again.")
+    return {"title": "Anti-Incumbency Index", "story": story, "question": "Do Indian voters really throw out sitting MPs?",
             "status": P.status_of(claims), "headline": P.summary_html(claims), "takeaway": takeaway, "evidence": evidence,
             "sources": "<a href='https://lokdhaba.ashoka.edu.in/'>TCPD Lok Dhaba</a> (Trivedi Centre for Political Data, Ashoka University), via "
                        "<a href='https://github.com/tcpd/lokdhaba'>TCPD's GitHub</a>.",

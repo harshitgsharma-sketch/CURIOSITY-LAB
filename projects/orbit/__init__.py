@@ -130,13 +130,22 @@ def build():
     big = asteroid_trend(ca, 18.0, 2000, last_full)      # ~1 km+: surveys essentially complete since ~2000
     small = asteroid_trend(ca, 99, 2000, last_full)       # everything: dominated by discovery
 
-    fam = {"growth": g_sats["p"], "junk": p_junk, "starlink": p_star, "sun": sd["p"], "neo": big["p"]}
+    # ---- India: ISRO launches from Sriharikota and Indian satellites
+    sri = df[df["LAUNCH_SITE"] == "SRILR"].assign(lid=lid[df["LAUNCH_SITE"] == "SRILR"])
+    sri_launch = sri.dropna(subset=["launch"]).drop_duplicates("lid")
+    sri_year = sri_launch["launch"].dt.year.value_counts().reindex(range(2000, last_full + 1), fill_value=0).sort_index()
+    r_in, p_in = T.block_trend(sri_year.values, block=3, seed=T.seed_for("orbit", "isro"))
+    sri_pay = sri[sri["OBJECT_TYPE"] == "PAY"]
+    foreign = int((sri_pay["OWNER"] != "IND").sum())
+    in_active = active[active["OWNER"] == "IND"]
+    fam = {"growth": g_sats["p"], "junk": p_junk, "starlink": p_star, "sun": sd["p"], "neo": big["p"], "isro": p_in}
     adj = P.holm_family(fam)
     v = {"growth": P.verdict(g_sats["p"], adj["growth"], g_sats["lo"] > 0.15),
          "junk": P.verdict(p_junk, adj["junk"], junk / n_up > 0.55),   # 'most' needs a clear majority, not 50.5%
          "starlink": P.verdict(p_star, adj["starlink"], star / len(active) > 0.5),
          "sun": P.verdict(sd["p"], adj["sun"], sd["r"] > 0.3),
-         "neo": P.verdict(big["p"], adj["neo"], big["last"] > 1.5 * max(big["first"], 0.5))}
+         "neo": P.verdict(big["p"], adj["neo"], big["last"] > 1.5 * max(big["first"], 0.5)),
+         "isro": P.verdict(p_in, adj["isro"], r_in >= 0.3) if r_in > 0 else "not supported"}
     claims = [
         P.claim("or-growth", "Satellite launches are growing exponentially",
                 f"{P.LEAD[v['growth']]}: since 2015 the number of satellites launched has grown about {P.pct(g_sats['rate'])} a year "
@@ -164,7 +173,21 @@ def build():
                 v["neo"], "Asteroid close approaches", None, {"kind": "p", "value": big["p"], "adj": adj["neo"]}),
     ]
 
+    claims.append(P.claim("or-isro", "India is launching more rockets every year",
+                          f"{('Not proven' if v['isro'] == 'not supported' and r_in > 0 else P.LEAD[v['isro']])}: launches from Sriharikota averaged {sri_year.loc[2000:2009].mean():.1f} a year in the 2000s, "
+                          f"{sri_year.loc[2010:2019].mean():.1f} in the 2010s and {sri_year.loc[2020:].mean():.1f} since 2020 (rank trend {r_in:+.2f})"
+                          + (" — up over 25 years, but levelled off since 2020 while world launches have soared." if sri_year.loc[2020:].mean() <= sri_year.loc[2010:2019].mean()
+                             else " — still rising."),
+                          f"Orbital launches from Satish Dhawan Space Centre, 2000–{last_full}; 3-year blocks shuffled, {P.fmt_p(p_in)}.",
+                          v["isro"], "India in orbit", None, {"kind": "p", "value": p_in, "adj": adj["isro"]}, tags=["india"]))
+
     panels = []
+    panels.append(P.local(P.chart(
+        "India in orbit",
+        f"Orbital launches from Sriharikota per year (bars). {foreign} of the {len(sri_pay)} satellites ISRO has launched belonged to other countries — "
+        f"India's rockets are also a rideshare service. India now runs {len(in_active)} working satellites, including NavIC, the navigation system phones in Udaipur can use.",
+        [P.bars(list(sri_year.index), P.ys(sri_year.values), "Launches from Sriharikota", "--accent", hover="%{x}: %{y}<extra></extra>")],
+        {"yaxis": {"title": {"text": "launches"}, "dtick": 2}, "showlegend": False}, wide=True)))
     upcoming = ca[(ca["date"] > today) & (ca["date"] <= today + pd.Timedelta(days=60))].sort_values("dist_ld")
     yr_now = sats_year.get(today.year, 0)
     tiles = [{"value": f"{n_up:,}", "label": f"Tracked objects in orbit now ({len(active):,} working satellites)"},
@@ -213,7 +236,7 @@ def build():
                                         [[r.des, f"{r.date:%d %b %Y}", f"{r.dist_ld:.1f}", f"{r.h:.1f}"] for r in upcoming.head(8).itertuples()])))
 
     names_t = {"growth": "Satellite growth since 2015", "junk": "Junk is the majority", "starlink": "Starlink is the majority",
-               "sun": "Sunspots vs re-entries", "neo": "Big-asteroid passes rising"}
+               "sun": "Sunspots vs re-entries", "neo": "Big-asteroid passes rising", "isro": "Indian launches rising"}
     panels.append(P.tests_table(names_t, fam, adj, v))
     panels.append(P.method(P.note("How each claim was tested", f"""<ul>
 <li><b>Catalogue:</b> CelesTrak SATCAT, every tracked object since Sputnik; a launch is a unique international designator (year-number).</li>
@@ -234,7 +257,16 @@ def build():
     if len(upcoming):
         u = upcoming.iloc[0]
         now.append(P.now_item("Closest asteroid pass, next 60 days", f"{u['dist_ld']:.1f} LD", f"{u['des']} on {u['date']:%d %b %Y}. Routine: dozens pass this close each year.", "low"))
-    return {"title": "Orbit Traffic", "question": "How crowded is space getting, and what really changes the traffic?",
+    now.insert(0, P.now_item("Working Indian satellites", f"{len(in_active)}", f"ISRO launched {int(sri_year.iloc[-1])} times from Sriharikota in {last_full}; "
+                             f"world total working satellites {len(active):,}.", "high", place="india"))
+    local_html = (f"<p>Look up from Fateh Sagar on a clear night and some of the moving dots are Starlink satellites — they are now {P.pct(star / len(active))} of all working satellites. "
+                  f"India runs <b>{len(in_active)}</b>, including NavIC, the Indian navigation system many phones use alongside GPS.</p><ul>"
+                  f"<li><b>Is India in the space race?</b> ISRO's launch rate rose from {sri_year.loc[2000:2009].mean():.1f} a year in the 2000s to {sri_year.loc[2020:].mean():.1f} since 2020, while satellites worldwide grow ~{P.pct(g_sats['rate'])} a year.</li>"
+                  f"<li><b>India as a launch service:</b> {foreign} of {len(sri_pay)} satellites launched from Sriharikota belonged to other countries.</li>"
+                  f"<li><b>Asteroid scares:</b> 'near misses' are rising only because telescopes see more; big ones pass about once a year, all safely.</li></ul>")
+    story = P.story("Space feels crowded in the headlines: megaconstellations, junk, asteroid near-misses. What is real — and where does India stand?",
+                    local_html, f"India runs {len(in_active)} working satellites; Starlink is {P.pct(star / len(active))} of all working satellites.")
+    return {"title": "Orbit Traffic", "story": story, "question": "How crowded is space getting, and what really changes the traffic?",
             "status": P.status_of(claims), "headline": P.summary_html(claims), "takeaway": takeaway, "evidence": evidence,
             "sources": "<a href='https://celestrak.org/satcat/'>CelesTrak SATCAT</a>; <a href='https://ssd-api.jpl.nasa.gov/doc/cad.html'>JPL close-approach API</a>; "
                        "<a href='https://www.sidc.be/SILSO/'>SILSO sunspots</a>.",

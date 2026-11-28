@@ -20,6 +20,7 @@ GROUP = ["we", "us", "our", "ours", "ourselves"]
 SWEAR = ["fuck", "fucking", "shit", "damn", "bastard", "bitch", "hell"]
 WAR = ["war"]
 OK = ["okay", "ok", "all right", "alright"]
+LOCAL = ["rajasthan", "rajputana", "udaipur", "mewar", "jaipur", "monsoon"]
 WARS = {"First World War": (1914, 1918), "Second World War": (1939, 1945)}
 
 
@@ -65,7 +66,7 @@ def war_bumps(war):
 
 
 def build():
-    words = list(dict.fromkeys(EMOTION + CONTROL + SELF + GROUP + SWEAR + WAR + OK))
+    words = list(dict.fromkeys(EMOTION + CONTROL + SELF + GROUP + SWEAR + WAR + OK + LOCAL))
     df = ngrams(words)
     have = lambda ws: [w for w in ws if w in df]
 
@@ -119,7 +120,23 @@ def build():
                 "Would need many words and a cycle test against red noise (as in the Time Cycles project).", "descriptive", "Emotion in books", None),
     ]
 
+    rr = (df["rajasthan"] / df["rajputana"]).loc[1900:]
+    cross_rj = next((y for y in rr.index if rr[y] > 1), None)
+    ud_peak = int(df["udaipur"].loc[1850:].idxmax())
+    ud_ratio = float(df["udaipur"].loc[END - 9:END].mean() / df["udaipur"].loc[1900:1909].mean())
+    claims.append(P.claim("wo-rajasthan", "'Rajasthan' replaced 'Rajputana' after independence",
+                          f"A matter of record, shown as description: 'Rajasthan' overtook 'Rajputana' in English books in {cross_rj}, soon after the state was formed in 1949; "
+                          f"'Udaipur' is {ud_ratio:.1f}× as common in books now as in the 1900s.",
+                          "Google Books, case-insensitive; a renaming isn't a chance event, so there's nothing to test against.", "descriptive",
+                          "Udaipur and Rajasthan in print", None, tags=["rajasthan"]))
+
     panels = []
+    loc = df[["rajasthan", "rajputana", "udaipur", "mewar", "jaipur"]].loc[1850:] * 1e6
+    panels.append(P.local(P.chart(
+        "Udaipur and Rajasthan in print",
+        f"Mentions per million words in English books, 1850–{END}. 'Rajputana' gives way to 'Rajasthan' after 1949; Udaipur and Mewar rise with travel writing and history.",
+        [P.series_line(loc[c], c.title(), col) for c, col in zip(loc.columns, P.SERIES_COLORS)],
+        {"yaxis": {"type": "log", "title": {"text": "per million words (log)"}}}, [P.vline(1949, "--muted", "dot")], wide=True)))
     tiles = [{"value": chg(emo), "label": "Emotion words vs everyday nouns, 1900s → 2010s"},
              {"value": chg(ind), "label": "'I' vs 'we', 1960s → 2010s"},
              {"value": str(cross) if cross else "not yet", "label": "Year 'OK' overtook 'all right'"}]
@@ -159,7 +176,13 @@ def build():
     evidence = f"{len(df.columns)} words across {END - START + 1} years of Google Books; {len(holds)} of {len(claims)} claims hold up after correcting for {len(fam)} tests."
     now = [P.now_item("Emotion words vs everyday nouns", chg(emo), "1900s → 2010s.", {"supported": "high"}.get(v["emotion"], "low")),
            P.now_item("'I' vs 'we'", chg(ind), "1960s → 2010s.", {"supported": "high"}.get(v["self"], "low"))]
-    return {"title": "Word Weather", "question": "What do the words in two centuries of books say about how we've changed?",
+    local_html = (f"<p>English books noticed the change of name: 'Rajasthan' passed 'Rajputana' in <b>{cross_rj}</b>. Udaipur turns up "
+                  f"{ud_ratio:.1f}× as often in books now as in the 1900s, with its peak year in {ud_peak}.</p><ul>"
+                  f"<li><b>Language shifts are real</b> but slow: 'I' has grown against 'we', swearing has multiplied, 'okay' overtook 'all right' in {cross}.</li>"
+                  "<li><b>Hindi and Rajasthani aren't covered</b>: Google's Ngram corpora don't include Indian languages, so these are English-language books only.</li></ul>")
+    story = P.story("We hear that books are getting less emotional, more self-centred and ruder. What do two centuries of printed words say — and when did 'Rajasthan' enter the world's books?",
+                    local_html, f"'Rajasthan' overtook 'Rajputana' in English books in {cross_rj}.")
+    return {"title": "Word Weather", "story": story, "question": "What do the words in two centuries of books say about how we've changed?",
             "status": P.status_of(claims), "headline": P.summary_html(claims), "takeaway": takeaway, "evidence": evidence,
             "sources": "<a href='https://books.google.com/ngrams'>Google Books Ngram Viewer</a> (English corpus, 1800–2022).",
             "gaps": "The Ngram corpus ends in 2022 and is refreshed only every few years. Books over-represent some genres; results describe printed books, not speech.",

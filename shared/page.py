@@ -164,6 +164,7 @@ def role(panel, r, segment=None):
     return panel
 
 
+def local(p): return role(p, "local")      # "Close to home: Udaipur & Rajasthan" (never hidden by the segment switch)
 def key(p, segment=None): return role(p, "key", segment)
 def support(p, segment=None): return role(p, "support", segment)
 def method(p, segment=None): return role(p, "method", segment)
@@ -211,9 +212,16 @@ def claim(cid, claim_text, takeaway, evidence, verdict, panel=None, segment=None
             "panel": panel, "segment": segment, "metric": metric, "tags": list(tags)}
 
 
-def now_item(label, value, note, trust, segment=None, tone=None):
-    """A current reading. trust: 'high' | 'medium' | 'low' (how far the evidence backs reading much into it)."""
-    return {"label": label, "value": value, "note": note, "trust": trust, "segment": segment, "tone": tone}
+def now_item(label, value, note, trust, segment=None, tone=None, place=None):
+    """A current reading. trust: 'high' | 'medium' | 'low' (how far the evidence backs reading much into it).
+    place: 'udaipur' | 'rajasthan' | 'india' for readings shown first to a reader in Udaipur."""
+    return {"label": label, "value": value, "note": note, "trust": trust, "segment": segment, "tone": tone, "place": place}
+
+
+def story(hook, local_html, local_line):
+    """The page's opening: the question people ask (hook), and what the finding means for someone in Udaipur.
+    local_html: a short paragraph or list (generated from the numbers); local_line: one sentence for the hub card."""
+    return {"hook": hook, "local": local_html, "local_line": local_line}
 
 
 def slug(text):

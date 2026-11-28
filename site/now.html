@@ -4,27 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Where Things Stand · Curiosity Lab</title>
-<link rel="stylesheet" href="assets/site.css?v=2">
+<link rel="stylesheet" href="assets/site.css?v=5">
 </head>
 <body>
 <div class="layout">
   <nav class="side" id="side" aria-label="Site"></nav>
   <div class="main">
-    <button class="menu-btn" type="button">☰ Menu</button>
+    <button class="menu-btn" type="button" aria-label="Open menu"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Menu</button>
     <div class="wrap">
       <header>
-        <h1>Where things stand now</h1>
-        <p class="q">The latest readings from every dashboard, each labelled with how far the evidence lets you read into it.</p>
+        <h1>Udaipur today, and the latest readings</h1>
+        <p class="q">Local readings first, then India and the world. Each is labelled with how far the evidence lets you read into it.</p>
       </header>
-      <div class="toolbar"><label>Dashboard</label><span id="mk"></span></div>
+      <div class="toolbar"><label for="dsel">Dashboard</label><select class="filter" id="dsel"><option value="all">All dashboards</option></select></div>
       <div id="groups"></div>
       <footer id="foot"></footer>
     </div>
   </div>
 </div>
-<script src="assets/glossary.js?v=2"></script>
-<script src="assets/render.js?v=2"></script>
-<script src="data/hub.js"></script>
+<script src="assets/glossary.js?v=5"></script>
+<script src="assets/render.js?v=5"></script>
+<script src="data/hub.js?v=202611280854"></script>
 <script>
 shell("now");
 const H = window.HUB || { projects: [], now: [] };
@@ -33,24 +33,32 @@ const TRUST = {
   medium: ["Useful context", "Real but modest, or measured on a small sample. Weigh it with other information."],
   low: ["Describes, doesn't predict", "Shown for interest. Tests found no reliable pattern behind it."],
 };
+const PLACES = [["udaipur", "Udaipur"], ["rajasthan", "Rajasthan"], ["india", "India"], [null, "The wider world"]];
+const TORDER = { high: 0, medium: 1, low: 2 };
+function card(x) {
+  const loc = x.place === "udaipur" || x.place === "rajasthan";
+  return `<div class="now-card ${loc ? "local" : ""}">
+    <span class="trust ${x.trust}">${TRUST[x.trust][0]}</span>
+    <span class="l">${esc(x.label)}</span>
+    <span class="v ${x.tone || ""}">${esc(x.value)}</span>
+    <span class="nt">${glossify(x.note)}</span>
+    <a href="${x.href}" class="sub">From ${esc(x.project_title)}</a></div>`;
+}
 function render(sel) {
   const items = H.now.filter(n => sel === "all" || n.project_title === sel);
-  document.getElementById("groups").innerHTML = items.length ? ["high", "medium", "low"].map(t => {
-    const list = items.filter(n => n.trust === t);
+  document.getElementById("groups").innerHTML = items.length ? PLACES.map(([key, label]) => {
+    const list = items.filter(n => (n.place || null) === key).sort((a, b) => TORDER[a.trust] - TORDER[b.trust]);
     if (!list.length) return "";
-    return `<div class="group-head"><h2>${TRUST[t][0]}</h2><span class="c">${TRUST[t][1]}</span></div>
-      <div class="now-grid">${list.map(n => `<div class="now-card">
-        <span class="trust ${t}">${t} trust</span>
-        <span class="l">${esc(n.label)}${n.segment ? ` <span class="badge market">${esc(n.segment)}</span>` : ""}</span>
-        <span class="v ${n.tone || ""}">${esc(n.value)}</span>
-        <span class="nt">${glossify(n.note)}</span>
-        <a href="${n.href}" class="sub">From ${esc(n.project_title)} →</a></div>`).join("")}</div>`;
-  }).join("") : `<div class="empty">No readings yet — run python run.py.</div>`;
+    return `<div class="group-head"><h2>${label}</h2><span class="c">${list.length} reading${list.length === 1 ? "" : "s"}</span></div>
+      <div class="now-grid">${list.map(card).join("")}</div>`;
+  }).join("") + `<p class="sub" style="margin-top:20px">Labels: <b>${TRUST.high[0]}</b> — ${TRUST.high[1]} <b>${TRUST.medium[0]}</b> — ${TRUST.medium[1]} <b>${TRUST.low[0]}</b> — ${TRUST.low[1]}</p>`
+    : `<div class="empty">No readings yet — run python run.py.</div>`;
 }
 const titles = [...new Set(H.now.map(n => n.project_title))];
-if (titles.length > 1) segmentSwitch(document.getElementById("mk"), "now", titles, render, "Dashboard");
-else document.querySelector(".toolbar").hidden = true;
-render(titles.length > 1 ? getSegment("now") : "all");
+const dsel = document.getElementById("dsel");
+titles.forEach(t => dsel.add(new Option(t, t)));
+dsel.addEventListener("input", () => render(dsel.value));
+render("all");
 document.getElementById("foot").innerHTML = H.generated ? `Readings as of the last build (${esc(H.generated)}); see <a href="changes.html#freshness">data dates</a>.` : "";
 </script>
 </body>

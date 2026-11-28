@@ -229,6 +229,18 @@ def build():
 
     # ------------------------------------------------------------ panels
     panels = []
+    ig = g[(g["COUNTRY_CODE"] == "IND") & ~g["week"].dt.year.isin(DISRUPTED)]
+    in_month = ig.groupby(ig["week"].dt.month)["pos"].median().reindex(range(1, 13))
+    us_ = g[(g["COUNTRY_CODE"] == "USA") & ~g["week"].dt.year.isin(DISRUPTED)]
+    us_month = us_.groupby(us_["week"].dt.month)["pos"].median().reindex(range(1, 13))
+    top2 = [MONTHS[m - 1] for m in in_month.sort_values(ascending=False).index[:2]]
+    panels.append(P.local(P.chart(
+        "India's flu year",
+        "Typical share of flu tests that come back positive, by month: India (WHO FluNet, national) against the United States. "
+        "The US has one sharp winter season; India's flu is spread out, with a monsoon rise and a winter rise. Rajasthan-level data aren't published.",
+        [P.line(MONTHS, P.ys(in_month.values), "India", "--accent-2", mode="lines+markers", marker={"size": 6}),
+         P.line(MONTHS, P.ys(us_month.values), "United States", "--muted", dash="dot", mode="lines+markers", marker={"size": 5})],
+        {"yaxis": {"tickformat": ".0%", "title": {"text": "tests positive"}}}, wide=True)))
     latest = {}
     for code in ("IND", "USA", "GBR", "AUS"):
         d = g[g["COUNTRY_CODE"] == code].set_index("week")["pos"].sort_index()
@@ -321,7 +333,17 @@ def build():
     evidence = f"{len(b):,} days of US births and FluNet data from {g['COUNTRY_CODE'].nunique()} countries; {len(holds)} of {len(claims)} claims hold up after correcting for {len(fam)} tests."
     now = [P.now_item(f"{names[c]} flu positivity", P.pct(x[1]), f"Week of {x[0]:%d %b %Y}; usual for this week {P.pct(x[2])}.", "medium", "India" if c == "IND" else None)
            for c, x in latest.items()]
-    return {"title": "The Body's Calendar", "question": "Which rhythms in births and flu are real, and which are folklore?", "status": status,
+    now = [dict(n, place="india" if n.get("segment") == "India" else None) for n in now]
+    ind_now = latest.get("IND")
+    local_html = (f"<p>For Udaipur the flu lesson is the most useful one here: <b>India doesn't have one winter flu season</b>. "
+                  f"Nationally, positivity is highest around {top2[0]} and {top2[1]}, and the yearly peaks don't bunch reliably (bunching R = {Ri:.2f}) — "
+                  "so flu can arrive with the monsoon as well as in winter.</p><ul>"
+                  + (f"<li><b>Right now:</b> {P.pct(ind_now[1])} of India's flu tests were positive in the week of {ind_now[0]:%d %b} (usual for this week {P.pct(ind_now[2])}).</li>" if ind_now else "")
+                  + "<li><b>The birth effects are American data</b> (India doesn't publish births by day), but the lesson travels: where caesareans are scheduled, "
+                  f"fewer babies arrive at weekends ({P.pct(-we['median'])} in the US) and on holidays.</li></ul>")
+    story = P.story("Are fewer babies born on Friday the 13th? Is flu a winter illness? Some body rhythms are real, some are folklore — and India's flu calendar isn't the West's.",
+                    local_html, f"India's flu has no single season: positivity runs highest around {top2[0]} and {top2[1]}.")
+    return {"title": "The Body's Calendar", "story": story, "question": "Which rhythms in births and flu are real, and which are folklore?", "status": status,
             "headline": P.summary_html(claims), "takeaway": takeaway, "evidence": evidence,
             "sources": "<a href='https://github.com/fivethirtyeight/data/tree/master/births'>US births by day</a> (CDC/SSA via FiveThirtyEight); "
                        "<a href='https://www.who.int/tools/flunet'>WHO FluNet</a>.",

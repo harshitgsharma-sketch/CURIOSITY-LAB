@@ -8,6 +8,7 @@ from shared import stats as T
 from . import data as D
 
 NICE = lambda t: t.replace("_", " ")
+D_NICE = NICE
 
 
 # ------------------------------------------------------------------ tests
@@ -132,7 +133,21 @@ def build():
     an_placebo = anniversaries(ann, shift=100)
     bb = buzz(bz)
 
-    fam = {"weekend": wk["p"], "january": rs["p"], "deaths": dd["p"], "fade": dd["fade_p"], "anniv": an["p"]}
+    # ---- Udaipur on Wikipedia
+    ud = D.load_group(D.UDAIPUR)
+    us = ud.get("Udaipur")
+    um = us.resample("MS").mean() if us is not None else None
+    if um is not None:
+        full_y = [y for y in um.index.year.unique() if (um.index.year == y).sum() == 12]
+        umf = um[um.index.year.isin(full_y)]
+        peak_m = umf.groupby(umf.index.year).idxmax().dt.month
+        season = [10, 11, 12, 1, 2]
+        k_season = int(peak_m.isin(season).sum())
+        p_season = T.binom_p(k_season, len(peak_m), len(season) / 12, "greater")
+        prof = (np.log(umf) - np.log(umf).groupby(umf.index.year).transform("mean")).groupby(umf.index.month).mean()
+    else:
+        k_season, peak_m, p_season, prof = 0, pd.Series(dtype=int), np.nan, pd.Series(dtype=float)
+    fam = {"weekend": wk["p"], "january": rs["p"], "deaths": dd["p"], "fade": dd["fade_p"], "anniv": an["p"], "ud-season": p_season}
     adj = P.holm_family(fam)
     v = {
         "weekend": P.verdict(wk["p"], adj["weekend"], wk["median"] <= -0.03),
@@ -140,6 +155,7 @@ def build():
         "deaths": P.verdict(dd["p"], adj["deaths"], dd["mean"] >= 1.1),
         "fade": P.verdict(dd["fade_p"], adj["fade"], dd["fade_r"] >= 0.2),
         "anniv": P.verdict(an["p"], adj["anniv"], an["median"] >= 1.1),
+        "ud-season": P.verdict(p_season, adj["ud-season"], k_season >= len(peak_m) / 2),
     }
     claims = [
         P.claim("hy-weekend", "People read Wikipedia less at weekends",
@@ -176,7 +192,27 @@ def build():
                 "descriptive", "Hype cycles: two years after the peak", None),
     ]
 
+    MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    claims.append(P.claim("hy-udaipur", "Interest in Udaipur peaks in the winter tourist season",
+                          (f"{P.LEAD[v['ud-season']]}: the Udaipur Wikipedia article had its busiest month in October–February in {k_season} of {len(peak_m)} years; "
+                           f"the most common peak is {MON[int(peak_m.mode()[0]) - 1]}." if len(peak_m) else "No data."),
+                          f"Against a 5-in-12 chance each year ({P.fmt_p(p_season)}). Wikipedia reading is a rough stand-in for travel interest, not bookings.",
+                          v["ud-season"], "Udaipur on Wikipedia", None, {"kind": "p", "value": p_season, "adj": adj["ud-season"]}, tags=["udaipur"]))
+
     panels = []
+    if um is not None:
+        traces = [P.series_line(t_.resample("MS").mean(), D_NICE(n_), c_, width=1.4) for (n_, t_), c_ in
+                  zip(sorted(ud.items(), key=lambda kv: -kv[1].mean())[:5], P.SERIES_COLORS)]
+        panels.append(P.local(P.chart(
+            "Udaipur on Wikipedia",
+            "Average daily views per month of English Wikipedia articles about Udaipur and Mewar. Spikes follow news, films and big weddings; the yearly wave follows the tourist season.",
+            traces, {"yaxis": {"type": "log", "title": {"text": "views a day (log)"}}}, wide=True)))
+        panels.append(P.local(P.chart(
+            "Udaipur's attention calendar",
+            f"How each month compares with that year's average for the Udaipur article (all years pooled). Busiest month in Oct–Feb in {k_season} of {len(peak_m)} years.",
+            [P.bars(MON, P.ys(np.expm1(prof.reindex(range(1, 13)).values)), "vs yearly average", ["--accent-2" if m in (10, 11, 12, 1, 2) else "--accent" for m in range(1, 13)],
+                    hover="%{x}: %{y:+.0%}<extra></extra>")],
+            {"yaxis": {"tickformat": "+.0%"}, "showlegend": False}, [P.hline(0, "--line", "solid")])))
     last = wk["series"].iloc[-1]
     jan_last = rs["last"]
     gpt = bz.get("ChatGPT")
@@ -257,7 +293,7 @@ def build():
         traces, {"xaxis": {"title": {"text": "months from peak"}}, "yaxis": {"tickformat": ".0%", "title": {"text": "share of peak month"}},
                  "showlegend": False}, [P.vline(0, "--muted", "dot"), P.vline(24, "--muted", "dot")], wide=True)))
 
-    names_t = {"weekend": "Weekend dip (weekly)", "january": "January bump", "deaths": "Lasting rise after a death", "fade": "Bigger spikes fade faster",
+    names_t = {"ud-season": "Udaipur winter peak", "weekend": "Weekend dip (weekly)", "january": "January bump", "deaths": "Lasting rise after a death", "fade": "Bigger spikes fade faster",
                "anniv": "Anniversary bump"}
     panels.append(P.tests_table(names_t, fam, adj, v))
     panels.append(P.method(P.note("How each claim was tested", f"""<ul>
@@ -291,7 +327,21 @@ def build():
         m = gpt.resample("MS").mean()
         now.append(P.now_item("ChatGPT article: share of peak attention", P.pct(m.iloc[-2] / m.max()),
                               f"{m.index[-2]:%b %Y} vs its peak month {m.idxmax():%b %Y}. Descriptive only.", "low"))
-    return {"title": "Hype Meter", "question": "Does attention rise and fade in predictable ways?", "status": status,
+    if um is not None:
+        last_m = um.index[-2]
+        prev = um.get(last_m - pd.DateOffset(years=1), np.nan)
+        now.insert(0, P.now_item(f"Udaipur on Wikipedia, {last_m:%b %Y}", f"{um.iloc[-2]:,.0f}/day",
+                                 (f"{um.iloc[-2] / prev - 1:+.0%} on a year earlier. " if np.isfinite(prev) and prev > 0 else "") + "Interest usually peaks Oct–Feb.",
+                                 "medium", place="udaipur"))
+    hald = an["df"][an["df"]["title"] == "Battle_of_Haldighati"]
+    local_html = (f"<p>The world's attention on Udaipur has a calendar: the Udaipur article is busiest from October to February in "
+                  f"<b>{k_season} of {len(peak_m)}</b> years, tracking the tourist season.</p><ul>"
+                  + (f"<li><b>Anniversaries work here too:</b> the Battle of Haldighati article gets ×{np.exp(hald['lr'].median()):.1f} its usual views every 18 June.</li>" if len(hald) else "")
+                  + f"<li><b>Spikes fade fast:</b> about {P.pct(dd['week1'])} of a famous death's extra attention is spent in one week — the same pull any viral Udaipur moment (a celebrity wedding, a film) follows.</li>"
+                  + f"<li><b>January resolutions are real</b> ({rs['median']:+.0%} for diet and fitness pages): if you run a gym or yoga studio, January is when people look.</li></ul>")
+    story = P.story("Attention online rises and crashes — after a death, an anniversary or a New Year's resolution. Is any of it predictable, and does Udaipur have its own season?",
+                    local_html, f"Interest in Udaipur peaks in Oct–Feb in {k_season} of {len(peak_m)} years.")
+    return {"title": "Hype Meter", "story": story, "question": "Does attention rise and fade in predictable ways?", "status": status,
             "headline": P.summary_html(claims), "takeaway": takeaway, "evidence": evidence,
             "sources": "<a href='https://wikimedia.org/api/rest_v1/'>Wikimedia pageviews API</a> (English Wikipedia, human readers, July 2015 on).",
             "gaps": "Pageviews before July 2015 use a different method and aren't included. Article lists are hand-picked examples, not a random sample. "

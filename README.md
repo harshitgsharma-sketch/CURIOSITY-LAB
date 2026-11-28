@@ -2,7 +2,7 @@
 
 Evidence-first dashboards on everyday topics. Each one takes popular claims, tests them honestly against chance with free public data, and says in plain language what holds up.
 
-The hub page leads with findings across all dashboards (claims grouped by verdict), followed by a card per dashboard. Every dashboard page follows the same order: verdict → where things stand now → the evidence that settles it → supporting detail → method (collapsed) → sources and data coverage.
+Written for a reader in **Udaipur, Rajasthan**. The hub opens with *Udaipur & Rajasthan today* (live local readings) and the claims tested on local data, then every claim by verdict and the ten dashboards. Each dashboard tells its story in the same order: the question people ask → what we found → what it means if you live in Udaipur → local panels → the evidence → method → sources. See [DESIGN.md](DESIGN.md) for the visual rules.
 
 ## Dashboards
 
@@ -18,6 +18,21 @@ The hub page leads with findings across all dashboards (claims grouped by verdic
 | 8 | **Breathe** | What drives Delhi's bad-air days? | OpenAQ archive (US Embassy New Delhi PM2.5) |
 | 9 | **Monsoon to Plate** | Do weak monsoons push up food prices? | ERA5 rain (Open-Meteo), WFP prices (HDX), NOAA ONI |
 | 10 | **Anti-Incumbency Index** | Do Indian voters throw out sitting MPs? | TCPD Lok Dhaba (Lok Sabha 1962–2019) |
+
+## The Udaipur layer
+
+| Dashboard | Local view |
+|---|---|
+| Luck or Skill? | Rajasthan Royals' home edge (Jaipur/Guwahati), chasing at Sawai Mansingh, RR season by season, India at home |
+| Hype Meter | Wikipedia interest in Udaipur, Pichola, City Palace, Mewar, Maharana Pratap; the tourist-season test; Battle of Haldighati anniversary |
+| The Body's Calendar | India's flu calendar vs the US (no single winter season) |
+| Restless Earth | Map and list of M5+ quakes within 1,000 km of Udaipur since 1975 |
+| Orbit Traffic | ISRO launches from Sriharikota, Indian satellites, NavIC |
+| Pop Song Evolution | Story only: Indian charts aren't in open data |
+| Word Weather | 'Rajasthan' vs 'Rajputana', Udaipur and Mewar in English books |
+| Breathe | Udaipur vs Delhi air (CAMS model, checked against Delhi's real monitor), Udaipur's month profile, 4-day Udaipur forecast |
+| Monsoon to Plate | Udaipur's June–September rain since 1950, El Niño and Udaipur, Rajasthan rain vs Rajasthan market prices, latest Rajasthan prices |
+| Anti-Incumbency Index | Rajasthan vs the rest of India, Rajasthan election by election, Udaipur's seat since 1962 |
 
 ## Run it
 
@@ -64,7 +79,7 @@ See [IMPROVEMENTS.md](IMPROVEMENTS.md) for each dashboard's critical review and 
 - **Orbit Traffic:** Launch Library 2 rate-limits scripts and NASA NeoWs needs a key, so launches come from SATCAT and asteroids from JPL's API.
 - **Pop Song Evolution:** Spotify's audio-features API is closed to new apps; features stop in 2021.
 - **Word Weather:** the Ngram corpus ends in 2022.
-- **Breathe:** OpenAQ's API needs a key and CPCB's portal blocks scripts, so only the US Embassy monitor (public archive) is used.
-- **Monsoon to Plate:** IMD rainfall and Agmarknet prices need a data.gov.in key; ERA5 reanalysis and WFP prices stand in.
+- **Breathe:** OpenAQ's API needs a key and CPCB's portal blocks scripts, so Delhi uses the US Embassy monitor (public archive) and Udaipur uses the CAMS air-quality model, which can't see fireworks.
+- **Monsoon to Plate:** IMD rainfall and Agmarknet prices need a data.gov.in key; ERA5 reanalysis and WFP prices stand in. WFP's Udaipur market series stops in July 2023, so current local prices come from other Rajasthan markets.
 - **Anti-Incumbency:** Lok Dhaba's download service didn't answer scripts; TCPD's GitHub has Lok Sabha only, to 2019 (no MLAs, no 2024).
 - The cycle tools from Time-Cycles (spectral tests, turning points) weren't carried over; `shared/` keeps general-purpose tests.

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glossary · Curiosity Lab</title>
-<link rel="stylesheet" href="assets/site.css?v=2">
+<link rel="stylesheet" href="assets/site.css?v=5">
 </head>
 <body>
 <div class="layout">
   <nav class="side" id="side" aria-label="Site"></nav>
   <div class="main">
-    <button class="menu-btn" type="button">☰ Menu</button>
+    <button class="menu-btn" type="button" aria-label="Open menu"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Menu</button>
     <div class="wrap">
       <header>
         <h1>Glossary</h1>
@@ -23,9 +23,9 @@
     </div>
   </div>
 </div>
-<script src="assets/glossary.js?v=2"></script>
-<script src="assets/render.js?v=2"></script>
-<script src="data/hub.js"></script>
+<script src="assets/glossary.js?v=5"></script>
+<script src="assets/render.js?v=5"></script>
+<script src="data/hub.js?v=202611280854"></script>
 <script>
 shell("glossary");
 const items = GLOSSARY.slice().sort((a, b) => a.term.localeCompare(b.term));

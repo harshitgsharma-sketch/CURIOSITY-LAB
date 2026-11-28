@@ -21,7 +21,9 @@ ANNIVERSARIES = {"Titanic": (4, 15), "Attack_on_Pearl_Harbor": (12, 7), "Normand
                  "Atomic_bombings_of_Hiroshima_and_Nagasaki": (8, 6), "Apollo_11": (7, 20), "Assassination_of_John_F._Kennedy": (11, 22),
                  "Chernobyl_disaster": (4, 26), "Jallianwala_Bagh_massacre": (4, 13), "Assassination_of_Mahatma_Gandhi": (1, 30),
                  "Fall_of_the_Berlin_Wall": (11, 9), "Partition_of_India": (8, 15), "Battle_of_Hastings": (10, 14),
-                 "Guy_Fawkes_Night": (11, 5), "Bastille_Day": (7, 14)}
+                 "Guy_Fawkes_Night": (11, 5), "Bastille_Day": (7, 14),
+                 "Battle_of_Haldighati": (6, 18)}
+UDAIPUR = ["Udaipur", "Lake_Pichola", "City_Palace,_Udaipur", "Fateh_Sagar_Lake", "Mewar", "Maharana_Pratap", "Rajasthan", "Kumbhalgarh"]
 BUZZ = ["ChatGPT", "Non-fungible_token", "Metaverse", "Clubhouse_(app)", "Fidget_spinner", "Pokémon_Go", "Wordle",
         "Squid_Game", "Bitcoin", "Blockchain", "Dogecoin", "Ice_Bucket_Challenge", "Harlem_Shake_(meme)", "Tiger_King_(TV_series)",
         "Among_Us", "Threads_(social_network)", "Vine_(service)", "Google_Glass"]

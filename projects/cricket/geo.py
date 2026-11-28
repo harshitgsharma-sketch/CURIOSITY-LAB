@@ -109,7 +109,7 @@ IPL_HOME = {
     "Royal Challengers Bengaluru": {"Bangalore", "Bengaluru"},
     "Delhi Capitals": {"Delhi"},
     "Punjab Kings": {"Chandigarh", "Mohali", "New Chandigarh", "Dharamsala"},
-    "Rajasthan Royals": {"Jaipur"},
+    "Rajasthan Royals": {"Jaipur", "Guwahati"},
     "Sunrisers Hyderabad": {"Hyderabad"},
     "Deccan Chargers": {"Hyderabad"},
     "Gujarat Titans": {"Ahmedabad"},

@@ -6,6 +6,25 @@ from shared import page as P
 from shared import stats as T
 
 from . import data as D
+import json
+from shared import sources as S
+
+CITIES = {"Udaipur": (24.58, 73.71), "Delhi": (28.6, 77.2), "Jaipur": (26.91, 75.79)}
+
+
+def cams():
+    """Modelled hourly PM2.5 (Copernicus CAMS global forecast/analysis via Open-Meteo), Aug 2022 to a few days ahead.
+    Same model everywhere, so cities compare fairly; it misses very local sources such as fireworks."""
+    end = (pd.Timestamp.utcnow() + pd.Timedelta(days=4)).strftime("%Y-%m-%d")
+    lat = ",".join(str(a) for a, _ in CITIES.values()); lon = ",".join(str(b) for _, b in CITIES.values())
+    url = (f"https://air-quality-api.open-meteo.com/v1/air-quality?latitude={lat}&longitude={lon}&hourly=pm2_5"
+           f"&start_date=2022-08-04&end_date={end}&timezone=Asia%2FKolkata")
+    data = json.loads(S.get(url, "openmeteo_cams_pm25.json", max_age=0.5 * S.DAY, timeout=300))
+    out = {}
+    for name, d in zip(CITIES, data if isinstance(data, list) else [data]):
+        out[name] = pd.Series(d["hourly"]["pm2_5"], index=pd.to_datetime(d["hourly"]["time"]), dtype=float).dropna()
+    S.log("CAMS modelled PM2.5 (Open-Meteo)", pd.Timestamp.utcnow().tz_localize(None))
+    return out
 
 DIWALI = ["2017-10-19", "2018-11-07", "2019-10-27", "2020-11-14", "2021-11-04", "2022-10-24", "2023-11-12", "2024-10-31", "2025-10-20"]
 WHO_DAY = 15      # WHO 2021 guideline, 24-hour mean (µg/m³)
@@ -71,13 +90,31 @@ def build():
     lock = {y: daily[(daily.index >= f"{y}-03-25") & (daily.index <= f"{y}-05-31")].mean() for y in full_years}
     lock_rank = sorted(lock, key=lock.get).index(2020) + 1 if 2020 in lock else None
 
-    fam = {"diwali": p_dw, "november": p_nov, "trend": p_tr, "weekend": p_we, "night": p_hr}
+    # ---- Udaipur (modelled) vs Delhi, and how good the model is where we can check it
+    cm = cams()
+    now_ts = pd.Timestamp.now(tz="Asia/Kolkata").tz_localize(None).normalize()
+    cd = {k: x.resample("D").mean() for k, x in cm.items()}
+    past = {k: x[x.index < now_ts] for k, x in cd.items()}
+    pair = pd.concat([past["Udaipur"], past["Delhi"]], axis=1, keys=["u", "d"]).dropna()
+    k_clean = int((pair["u"] < pair["d"]).sum())
+    p_clean = T.binom_p(k_clean, len(pair), alternative="greater")
+    ratio_ud = float((pair["u"] / pair["d"]).median())
+    val = pd.concat([daily, past["Delhi"]], axis=1, keys=["meas", "model"]).dropna()
+    r_val = float(np.corrcoef(np.log(val["meas"]), np.log(val["model"]))[0, 1])
+    bias = float((val["model"] / val["meas"]).median())
+    ud_past = past["Udaipur"]
+    ud_who = float((ud_past > WHO_DAY).mean())
+    ud_india = float((ud_past > INDIA_DAY).mean())
+    ud_month = ud_past.groupby(ud_past.index.month).median()
+    fc = cd["Udaipur"][cd["Udaipur"].index >= now_ts].head(4)
+    fam = {"diwali": p_dw, "november": p_nov, "trend": p_tr, "weekend": p_we, "night": p_hr, "ud-clean": p_clean}
     adj = P.holm_family(fam)
     v = {"diwali": P.verdict(p_dw, adj["diwali"], np.exp(dw["lr"].median()) > 1.2),
          "november": P.verdict(p_nov, adj["november"], k_nov >= len(top) / 2),
          "trend": P.verdict(p_tr, adj["trend"], slope < -3) if r_tr < 0 else "not supported",
          "weekend": P.verdict(p_we, adj["weekend"], ratio.median() <= -0.05),
-         "night": P.verdict(p_hr, adj["night"], night >= 0.7)}
+         "night": P.verdict(p_hr, adj["night"], night >= 0.7),
+         "ud-clean": P.verdict(p_clean, adj["ud-clean"], ratio_ud <= 0.7)}
     yrs = f"{full_years[0]}–{full_years[-1]}"
     claims = [
         P.claim("br-diwali", "Diwali fireworks make Delhi's air much worse",
@@ -109,7 +146,35 @@ def build():
                 "A single event can't be separated from that spring's weather.", "descriptive", "Year by year", None),
     ]
 
+    claims += [
+        P.claim("br-ud-clean", "Udaipur's air is far cleaner than Delhi's",
+                f"{P.LEAD[v['ud-clean']]}: on a typical day Udaipur's modelled PM2.5 is {P.pct(ratio_ud)} of Delhi's, and lower on {P.pct(k_clean / len(pair))} of days — "
+                f"but it still tops the WHO guideline on {P.pct(ud_who)} of days.",
+                f"{len(pair):,} days since Aug 2022, CAMS model for both cities (same method, fair comparison); one-sided {P.fmt_p(p_clean)}. "
+                f"Checked against Delhi's real monitor: correlation {r_val:.2f}, model reads ×{bias:.2f} the measured level.",
+                v["ud-clean"], "Udaipur and Delhi, side by side", None, {"kind": "p", "value": p_clean, "adj": adj["ud-clean"]}, tags=["udaipur"]),
+        P.claim("br-ud-diwali", "Diwali smoke is a Delhi problem, not Udaipur's",
+                "Can't be tested here: Udaipur has no long public monitor record in a scriptable source, and the air-quality model leaves out fireworks.",
+                "Would need CPCB's Udaipur station data (blocked for scripts) or the OpenAQ API (needs a key).", "descriptive", "Udaipur and Delhi, side by side", None, tags=["udaipur"]),
+    ]
+
     panels = []
+    roll = lambda x: x.rolling(14, min_periods=7).median()
+    panels.append(P.local(P.chart(
+        "Udaipur and Delhi, side by side",
+        f"Daily PM2.5 from the CAMS air-quality model (14-day median), the same model for both cities. Dotted: WHO 24-hour guideline ({WHO_DAY}). "
+        f"Where we can check it (Delhi's US Embassy monitor) the model tracks real readings (correlation {r_val:.2f}) but reads about ×{bias:.2f} the measured level.",
+        [P.series_line(roll(past["Delhi"]), "Delhi (model)", "--accent-2"), P.series_line(roll(ud_past), "Udaipur (model)", "--accent")],
+        {"yaxis": {"title": {"text": "PM2.5 µg/m³"}, "rangemode": "tozero"}}, [P.hline(WHO_DAY, "--muted", "dot"), P.hline(INDIA_DAY, "--muted", "dash")], wide=True)))
+    panels.append(P.local(P.chart(
+        "Udaipur's year in air",
+        "Median modelled PM2.5 by month in Udaipur. Winter is worst here too, at a fraction of Delhi's level.",
+        [P.bars(MONTHS, P.ys(ud_month.reindex(range(1, 13)).values, 1), "Udaipur", "--accent", hover="%{x}: %{y:.0f} µg/m³<extra></extra>")],
+        {"yaxis": {"title": {"text": "PM2.5 µg/m³"}}, "showlegend": False}, [P.hline(WHO_DAY, "--muted", "dot")])))
+    if len(fc):
+        panels.append(P.local(P.table("Udaipur air: the next few days (forecast)", "CAMS model forecast, daily average PM2.5. A model estimate: treat it as a guide, not a measurement.",
+                                      ["Day", "PM2.5 µg/m³", "vs WHO guideline"],
+                                      [[d.strftime("%a %d %b"), f"{x:.0f}", P.pill(f"{x / WHO_DAY:.1f}×", "warn" if x > INDIA_DAY else "none")] for d, x in fc.items()])))
     last = daily.index.max()
     last7 = daily[daily.index > last - pd.Timedelta(days=7)]
     same = daily[(daily.index.dayofyear.isin(last7.index.dayofyear)) & (daily.index.year < last.year)]
@@ -146,7 +211,8 @@ def build():
         "Hour by hour in winter", "Average PM2.5 by local hour, November–January. Cold, still nights trap smoke near the ground.",
         [P.bars(list(range(24)), P.ys(hour_prof.values, 1), "Average", ["--accent-2" if (h >= 20 or h < 8) else "--accent" for h in range(24)])],
         {"xaxis": {"dtick": 2, "title": {"text": "hour (IST)"}}, "yaxis": {"title": {"text": "PM2.5 µg/m³"}}, "showlegend": False})))
-    names_t = {"diwali": "Diwali night", "november": "November worst month", "trend": "Improving trend", "weekend": "Cleaner weekends", "night": "Night-time peaks"}
+    names_t = {"diwali": "Diwali night", "november": "November worst month", "trend": "Improving trend", "weekend": "Cleaner weekends", "night": "Night-time peaks",
+               "ud-clean": "Udaipur cleaner than Delhi"}
     panels.append(P.tests_table(names_t, fam, adj, v))
     panels.append(P.method(P.note("How each claim was tested", f"""<ul>
 <li><b>Data:</b> hourly PM2.5 at the US Embassy monitor in Chanakyapuri, New Delhi, from the OpenAQ archive. Daily means need 18+ hours of data; negative and impossible values are dropped.</li>
@@ -164,10 +230,23 @@ def build():
                 + ("Weekends are no cleaner. " if v["weekend"] == "not supported" else "")
                 + f"The yearly average is still about {ann.iloc[-1] / WHO_DAY:.0f}× the WHO guideline.")
     evidence = f"{len(s):,} hourly readings, {s.index.min():%b %Y}–{s.index.max():%b %Y}; {len(holds)} of {len(claims)} claims hold up after correcting for {len(fam)} tests."
-    now = [P.now_item("Delhi PM2.5, latest day", f"{daily.iloc[-1]:.0f} µg/m³", f"{last:%d %b %Y}; WHO guideline {WHO_DAY}, India standard {INDIA_DAY}.", "high", "India"),
+    ud_today = cd["Udaipur"].get(now_ts, np.nan)
+    ud_tom = cd["Udaipur"].get(now_ts + pd.Timedelta(days=1), np.nan)
+    now_local = [P.now_item("Udaipur air today (model)", f"{ud_today:.0f} µg/m³" if np.isfinite(ud_today) else "–",
+                            (f"Tomorrow's forecast {ud_tom:.0f}. " if np.isfinite(ud_tom) else "") + f"WHO guideline {WHO_DAY}; Delhi typically ×{1 / ratio_ud:.1f} higher.",
+                            "medium", place="udaipur")]
+    now = now_local + [P.now_item("Delhi PM2.5, latest day", f"{daily.iloc[-1]:.0f} µg/m³", f"{last:%d %b %Y}; WHO guideline {WHO_DAY}, India standard {INDIA_DAY}.", "high", "India"),
            P.now_item("Delhi PM2.5, last 7 days", f"{last7.mean():.0f} µg/m³", f"Same week in past years: {same.mean():.0f}.", "medium", "India")]
-    return {"title": "Breathe", "question": "What really drives Delhi's bad-air days: Diwali, stubble, winter or traffic?",
+    now = [dict(n, place=n.get("place") or "india") for n in now]
+    local_html = (f"<p>Udaipur breathes far easier than Delhi: on a typical day its fine-dust level is about <b>{P.pct(ratio_ud)}</b> of Delhi's "
+                  f"(model estimate). It is not clean, though: it tops the WHO guideline on {P.pct(ud_who)} of days and India's own looser standard on {P.pct(ud_india)}.</p><ul>"
+                  f"<li><b>When to be careful:</b> {MONTHS[int(ud_month.idxmax()) - 1]} is Udaipur's worst month and winter nights are worst of all — the same pattern that is far stronger in Delhi.</li>"
+                  f"<li><b>Travelling to Delhi in November?</b> Expect air several times worse than home; Diwali night adds a further ×{np.exp(dw['lr'].median()):.1f} there.</li>"
+                  f"<li><b>Udaipur's Diwali smoke</b> can't be measured from public scriptable data yet, so we don't guess.</li></ul>")
+    story = P.story("Udaipur's lakes and Aravalli hills feel a world away from Delhi's smog. Are they — and do Diwali and winter hit us too?", local_html,
+                    f"Udaipur's air is about {P.pct(ratio_ud)} of Delhi's on a typical day, but above WHO's guideline on {P.pct(ud_who)} of days.")
+    return {"title": "Breathe", "story": story, "question": "How clean is Udaipur's air, and what really drives North India's bad-air days?",
             "status": P.status_of(claims), "headline": P.summary_html(claims), "takeaway": takeaway, "evidence": evidence,
-            "sources": "<a href='https://openaq.org/'>OpenAQ</a> public data archive (US Embassy New Delhi monitor, hourly PM2.5).",
-            "gaps": "One monitor only: OpenAQ's API (needed to find CPCB stations) now requires a key, and CPCB's portal blocks scripts. Stubble burning can't be separated from winter weather without fire counts (NASA FIRMS needs a key). Diwali dates are entered by hand.",
+            "sources": "<a href='https://openaq.org/'>OpenAQ</a> public data archive (US Embassy New Delhi monitor, hourly PM2.5); <a href='https://open-meteo.com/en/docs/air-quality-api'>CAMS air-quality model via Open-Meteo</a> (Udaipur, Delhi, Jaipur).",
+            "gaps": "Udaipur figures come from the CAMS air-quality model, not a monitor (CPCB's Udaipur station data aren't available to scripts). Delhi: one monitor only: OpenAQ's API (needed to find CPCB stations) now requires a key, and CPCB's portal blocks scripts. Stubble burning can't be separated from winter weather without fire counts (NASA FIRMS needs a key). Diwali dates are entered by hand.",
             "panels": panels, "claims": claims, "now": now}

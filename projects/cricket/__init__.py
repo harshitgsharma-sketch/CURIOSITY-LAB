@@ -74,11 +74,35 @@ def build():
     clus = {c: A.clustering(d["balls"], B, c, n_boot=100) for c in A.COMPS}
     imp = A.impact_player(M)
 
+    # ------------------------------------------------------------ Rajasthan Royals and Jaipur
+    RR = "Rajasthan Royals"
+    rr = M[(M["comp"] == "IPL") & ((M["team1"] == RR) | (M["team2"] == RR)) & M["decided"]]
+    rr_home = ((rr["home"] == "team1") & (rr["team1"] == RR)) | ((rr["home"] == "team2") & (rr["team2"] == RR))
+    rr_away = rr["home"].isin(["team1", "team2"]) & ~rr_home
+    rr_won = rr["win_team"] == RR
+    rh_k, rh_n, ra_k, ra_n = int(rr_won[rr_home].sum()), int(rr_home.sum()), int(rr_won[rr_away].sum()), int(rr_away.sum())
+    rr_gap, p_rr_home = T.two_prop(rh_k, rh_n, ra_k, ra_n)
+    ipl_clean = M[(M["comp"] == "IPL") & M["decided"] & M["clean_limited"]]
+    jp = ipl_clean[ipl_clean["city"] == "Jaipur"]
+    rest = ipl_clean[ipl_clean["city"] != "Jaipur"]
+    jp_k, jp_n, rs_k, rs_n = int(jp["chase_won"].sum()), len(jp), int(rest["chase_won"].sum()), len(rest)
+    jp_gap, p_jp = T.two_prop(jp_k, jp_n, rs_k, rs_n)
+    ipl_dec = M[(M["comp"] == "IPL") & M["decided"]]
+    recs = pd.concat([ipl_dec.assign(team=ipl_dec["team1"]), ipl_dec.assign(team=ipl_dec["team2"])])
+    recs["w"] = recs["win_team"] == recs["team"]
+    tbl = recs.groupby(["year", "team"])["w"].agg(["sum", "size"]).reset_index()
+    tbl["pct"] = tbl["sum"] / tbl["size"]
+    tbl["rank"] = tbl.groupby("year")["pct"].rank(ascending=False, method="min")
+    tbl["teams"] = tbl.groupby("year")["team"].transform("size")
+    rr_seasons = tbl[tbl["team"] == RR].set_index("year")
+    rr_all_k, rr_all_n = int(rr_won.sum()), len(rr)
+
     # ------------------------------------------------------------ one family of primary tests → Holm
     fam = {
         "toss": toss_all["p"], "home": home_pool["p"], "hot": hot_pool["p"], "chase-ipl": chase["IPL"]["p"],
         "chase-t20i": chase["T20Is"]["p"], "chase-trend": chase["IPL"]["trend_p"], "nineties": ninb["p"],
         "clutch": clutch["p"], "cluster-tests": clus_test["p"], "cluster-limited": clus_lim["p"], "impact": imp["p"],
+        "rr-home": p_rr_home, "jaipur-chase": p_jp,
     }
     adj = dict(zip(fam, T.holm(list(fam.values()))))
     hot_adj = dict(zip(A.COMPS, T.holm([hot[c]["p"] for c in A.COMPS])))
@@ -193,8 +217,32 @@ def build():
                           v_imp, "The Impact Player rule and IPL scores", "IPL",
                           {"kind": "p", "value": imp["p"], "adj": adj["impact"]}))
 
+    v_rr = _verdict(p_rr_home, adj["rr-home"], rr_gap >= 0.08) if rr_gap > 0 else "not supported"
+    v_jp = _verdict(p_jp, adj["jaipur-chase"], jp_gap >= 0.05) if jp_gap > 0 else "not supported"
+    claims.append(P.claim("cr-rr-home", "Rajasthan Royals are much stronger at home",
+                          f"{('Not proven' if v_rr == 'not supported' else LEAD[v_rr]) if rr_gap > 0 else 'No'}: RR won {_pct(rh_k / rh_n)} of home games (Jaipur, and Guwahati in recent seasons) vs {_pct(ra_k / ra_n)} away "
+                          f"({_pts(rr_gap)}).",
+                          f"{rh_n} home and {ra_n} away decided games, 2008–{ipl_last}; two-proportion test {P.fmt_p(p_rr_home)}. Neutral seasons (2009, 2020–22) left out.",
+                          v_rr, "Rajasthan Royals, season by season", "IPL", {"kind": "p", "value": p_rr_home, "adj": adj["rr-home"]}, tags=["rajasthan"]))
+    claims.append(P.claim("cr-jaipur-chase", "Chasing is easier at Jaipur's Sawai Mansingh Stadium",
+                          f"{('Not proven' if v_jp == 'not supported' else LEAD[v_jp]) if jp_gap > 0 else 'No'}: chasing sides won {_pct(jp_k / jp_n)} of IPL games in Jaipur vs {_pct(rs_k / rs_n)} at other grounds ({_pts(jp_gap)}).",
+                          f"{jp_n} decided games in Jaipur without rain revisions; two-proportion test {P.fmt_p(p_jp)}.",
+                          v_jp, "Rajasthan Royals, season by season", "IPL", {"kind": "p", "value": p_jp, "adj": adj["jaipur-chase"]}, tags=["rajasthan"]))
+
     # ------------------------------------------------------------ panels
     panels = []
+    yrs_rr = list(rr_seasons.index)
+    panels.append(P.local(P.chart(
+        "Rajasthan Royals, season by season",
+        f"RR's share of decided games won each IPL season (bar labels: finishing position by win rate). Dashed: 50%. With the IPL table about {_pct(luck['IPL']['share'])} luck, "
+        "a single season says little about how good a team really is.",
+        [P.bars(yrs_rr, P.ys(rr_seasons["pct"].values), "Win rate", ["--accent-2" if x >= 0.5 else "--accent" for x in rr_seasons["pct"].values],
+                text=[f"#{int(r_)}" for r_ in rr_seasons["rank"]], hover="%{x}: %{y:.0%}<extra></extra>")],
+        {"yaxis": {"tickformat": ".0%", "range": [0, 1]}, "xaxis": {"dtick": 2}, "showlegend": False}, [P.hline(0.5, "--muted", "dash")], wide=True)))
+    panels.append(P.local(P.tiles(
+        "Jaipur and the Royals in numbers", "Decided IPL games only; rain-revised games left out of the chasing figures.",
+        [{"value": _pct(rh_k / rh_n), "label": f"RR home win rate ({rh_n} games)"}, {"value": _pct(ra_k / ra_n), "label": f"RR away win rate ({ra_n} games)"},
+         {"value": _pct(jp_k / jp_n), "label": f"Chasing sides' win rate in Jaipur ({jp_n} games)"}, {"value": _pct(rr_all_k / rr_all_n), "label": f"RR overall, 2008–{ipl_last}"}])))
     # Now
     rec = home_recent
     rk = sum(rec[c]["k"] for c in ("Tests", "ODIs", "T20Is"))
@@ -416,7 +464,8 @@ def build():
     names = {"toss": "Toss winner wins (all formats)", "home": "Home side wins (all formats)", "hot": "Hot hand (all formats)",
              "chase-ipl": "Chasing edge, IPL", "chase-t20i": "Chasing edge, T20Is", "chase-trend": "IPL chasing trend",
              "nineties": "Nervous nineties", "clutch": "Favourites beat rating in close finishes", "cluster-tests": "Wicket clusters, Tests",
-             "cluster-limited": "Wicket clusters, limited overs", "impact": "Impact Player scoring jump"}
+             "cluster-limited": "Wicket clusters, limited overs", "impact": "Impact Player scoring jump",
+             "rr-home": "Rajasthan Royals home edge", "jaipur-chase": "Chasing edge in Jaipur"}
     verdict_of = {c["id"].replace("cr-", ""): c["verdict"] for c in claims}
     panels.append(P.method(P.table(
         "Every test on this page, corrected for multiple testing",
@@ -480,7 +529,11 @@ def build():
 
     trust = lambda v: {"supported": "high", "mixed": "medium"}.get(v, "low")
     vmap = {c["id"]: c["verdict"] for c in claims}
+    rr_last = rr_seasons.iloc[-1]
     now = [
+        P.now_item(f"Rajasthan Royals, IPL {int(rr_seasons.index[-1])}", f"{int(rr_last['sum'])}–{int(rr_last['size'] - rr_last['sum'])}",
+                   f"Finished #{int(rr_last['rank'])} of {int(rr_last['teams'])} by win rate. Remember: the IPL table is about {_pct(lshare_i['share'])} luck.", "medium", "IPL",
+                   place="rajasthan"),
         P.now_item(f"IPL {ipl_last}: how much of the table was luck", ("≈ all luck" if ipl_season["p"] > 0.05 else _pct(ipl_season["share"])),
                    f"One season of {ipl_season['teams']} teams; {'indistinguishable from coin flips' if ipl_season['p'] > 0.05 else 'more spread out than coin flips'} "
                    f"({P.fmt_p(ipl_season['p'])}). The long-run IPL figure is {_pct(lshare_i['share'])}.", "medium", "IPL"),
@@ -495,7 +548,20 @@ def build():
                    f"Up from {imp['ipl'].loc[[y for y in imp['ipl'].index if y < imp['rule']], 'mean'].mean():.0f} before the Impact Player rule ({imp['rule']}).",
                    trust(vmap["cr-impact"]), "IPL"),
     ]
+    now = [dict(n, place=n.get("place") or "india") for n in now]
+    ind = team_tables["Tests"][0]
+    ind = ind[ind["team"] == "India"].iloc[0] if (ind["team"] == "India").any() else None
+    local_html = (f"<p>If you follow the <b>Rajasthan Royals</b>: they won {_pct(rh_k / rh_n)} at home and {_pct(ra_k / ra_n)} away — "
+                  f"{('a real home edge' if v_rr == 'supported' else 'a gap that could be luck' if v_rr != 'not supported' or rr_gap > 0 else 'no home edge')}. "
+                  f"But the IPL table as a whole is about <b>{_pct(lshare_i['share'])} luck</b>, so a bad RR season is mostly bad luck, not proof the squad is weak.</p><ul>"
+                  f"<li><b>At Sawai Mansingh:</b> chasing sides won {_pct(jp_k / jp_n)} in Jaipur vs {_pct(rs_k / rs_n)} elsewhere — "
+                  f"{'chase if you win the toss' if v_jp == 'supported' else 'no reliable reason to prefer chasing there'}.</li>"
+                  + (f"<li><b>Team India at home:</b> won {_pct(ind['home_rate'])} of decided home Tests vs {_pct(ind['away_rate'])} away — home advantage is real.</li>" if ind is not None else "")
+                  + "<li><b>Before you blame the toss:</b> toss winners win about half the time in every format.</li></ul>")
+    story = P.story("Udaipur cheers for the Rajasthan Royals and Team India. When they lose, was it skill, the toss, or plain luck?", local_html,
+                    f"RR win {_pct(rh_k / rh_n)} at home vs {_pct(ra_k / ra_n)} away; the IPL table is about {_pct(lshare_i['share'])} luck.")
     return {
+        "story": story,
         "title": "Luck or Skill?", "question": "Which popular cricket beliefs survive a fair test against chance?",
         "status": status, "headline": headline, "takeaway": takeaway, "evidence": evidence,
         "segments": comps, "segment_label": "Format",

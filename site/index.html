@@ -5,50 +5,61 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Curiosity Lab</title>
 <meta name="description" content="Popular claims tested honestly against chance with free public data.">
-<link rel="stylesheet" href="assets/site.css?v=2">
+<link rel="stylesheet" href="assets/site.css?v=5">
 <style>
-  .hero { margin: 8px 0 18px; max-width: 780px; }
-  .hero .lead { font-size: 18px; line-height: 1.5; margin: 8px 0 0; }
+  .hero { margin: 8px 0 22px; max-width: 760px; }
+  .hero h1 { font-size: clamp(30px, 4vw, 42px); }
+  .hero .lead { font-size: 19px; line-height: 1.5; margin: 10px 0 0; color: var(--ink); }
+  .today { background: var(--lake); color: var(--lake-ink); border-radius: 14px; padding: 20px 22px 22px; margin: 0 0 8px; }
+  .today h2 { font-size: 20px; margin: 0 0 4px; color: var(--lake-ink); }
+  .today .c { color: color-mix(in srgb, var(--lake-ink) 75%, transparent); font-size: 14px; margin: 0 0 14px; }
+  .today-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .today-grid a { display: grid; gap: 4px; align-content: start; background: color-mix(in srgb, var(--lake-ink) 9%, transparent); border: 1px solid color-mix(in srgb, var(--lake-ink) 18%, transparent);
+                  border-radius: 10px; padding: 12px 14px; color: var(--lake-ink); text-decoration: none; }
+  .today-grid a:hover { background: color-mix(in srgb, var(--lake-ink) 15%, transparent); }
+  .today-grid .l { font-size: 13px; color: color-mix(in srgb, var(--lake-ink) 78%, transparent); }
+  .today-grid .v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; overflow-wrap: anywhere; }
+  .today-grid .nt { font-size: 13px; color: color-mix(in srgb, var(--lake-ink) 72%, transparent); }
+  .today-grid .src { font-size: 12px; color: color-mix(in srgb, var(--lake-ink) 60%, transparent); }
   .tally { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 18px 0 8px; }
-  .tally a { background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--v); border-radius: 10px; padding: 10px 14px; color: var(--ink); text-decoration: none; }
-  .tally a:hover { border-color: var(--accent); }
-  .tally b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; color: var(--v); }
-  .tally span { font-size: 13px; color: var(--muted); }
-  .start { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 14px 0 6px; }
-  .start a { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; color: var(--ink); text-decoration: none; }
-  .start a:hover { border-color: var(--accent); }
-  .start b { display: block; font-size: 14px; }
-  .start span { font-size: 13px; color: var(--muted); }
-  .more-btn { margin-top: 8px; font: inherit; font-size: 13px; color: var(--accent); background: none; border: 0; cursor: pointer; padding: 4px 0; }
-  @media (max-width: 600px) { .tally { grid-template-columns: repeat(2, minmax(0, 1fr)); } .group-head { flex-wrap: wrap; } }
+  .tally a { background: var(--card); border: 1px solid color-mix(in srgb, var(--v) 35%, var(--line)); border-radius: 10px; padding: 12px 16px; color: var(--ink); text-decoration: none; }
+  .tally a:hover { border-color: var(--accent); text-decoration: none; }
+  .tally b { display: block; font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--v); }
+  .tally span { font-size: 14px; color: var(--muted); }
+  .quick { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 10px 0 4px; font-size: 15px; }
+  @media (max-width: 600px) { .tally { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hero .lead { font-size: 17px; } .today { padding: 16px; } }
 </style>
 </head>
 <body>
 <div class="layout">
   <nav class="side" id="side" aria-label="Site"></nav>
   <div class="main">
-    <button class="menu-btn" type="button">☰ Menu</button>
+    <button class="menu-btn" type="button" aria-label="Open menu"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Menu</button>
     <div class="wrap">
       <div class="hero">
-        <h1>What we found</h1>
+        <h1>What's true, what's luck, and what's folklore</h1>
         <p class="lead" id="lead"></p>
       </div>
+      <section class="today" id="today" aria-labelledby="today-h" hidden>
+        <h2 id="today-h">Udaipur & Rajasthan today</h2>
+        <p class="c">The latest local readings from across the site. Each links to the evidence behind it.</p>
+        <div class="today-grid" id="today-grid"></div>
+      </section>
+      <div class="group-head" id="local-head" hidden><h2>Close to home: claims about Udaipur & Rajasthan</h2><span class="c" id="local-c"></span></div>
+      <div class="claim-list" id="local-claims"></div>
+      <div class="group-head"><h2>Everything we tested</h2><span class="c" id="all-c"></span></div>
       <div class="tally" id="tally"></div>
-      <div class="start">
-        <a href="now.html"><b>Where things stand now →</b><span>Latest readings, with how far to trust each one</span></a>
-        <a href="claims.html"><b>Search all claims →</b><span>Filter by verdict and dashboard</span></a>
-        <a href="glossary.html"><b>How we test →</b><span>Base rates, p-values, fair nulls in plain words</span></a>
-      </div>
+      <nav class="quick" aria-label="Shortcuts"><a href="claims.html">Search and filter all claims</a><a href="now.html">All latest readings</a><a href="glossary.html">How we test, in plain words</a></nav>
       <div id="groups"></div>
-      <div class="group-head"><h2>Dashboards</h2><span class="c" id="dc"></span></div>
+      <div class="group-head"><h2>The ten dashboards</h2><span class="c" id="dc"></span></div>
       <div class="dash-cards" id="dash"></div>
       <footer id="foot"></footer>
     </div>
   </div>
 </div>
-<script src="assets/glossary.js?v=2"></script>
-<script src="assets/render.js?v=2"></script>
-<script src="data/hub.js" onerror="void 0"></script>
+<script src="assets/glossary.js?v=5"></script>
+<script src="assets/render.js?v=5"></script>
+<script src="data/hub.js?v=202611280854" onerror="void 0"></script>
 <script>
 shell("home");
 const H = window.HUB || { projects: [], claims: [], planned: [], now: [], history: [] };
@@ -61,10 +72,25 @@ const INTRO = {
 const LIMIT = { "supported": 99, "mixed": 99, "not supported": 8, "descriptive": 5 };
 const by = v => H.claims.filter(c => c.verdict === v);
 const n = H.claims.length;
+const isLocal = c => (c.tags || []).some(t => t === "udaipur" || t === "rajasthan");
 document.getElementById("lead").innerHTML = n
-  ? `We tested <b>${n} popular claims</b> across ${H.projects.length} dashboard${H.projects.length === 1 ? "" : "s"} against what chance alone would produce. ` +
-    `<b>${by("supported").length}</b> hold up, ${by("mixed").length} partly hold, ${by("not supported").length} don't, and ${by("descriptive").length} can't be tested with the data available.`
+  ? `${n} popular claims — about cricket, the monsoon, smog, earthquakes, elections and more — tested against what chance alone would produce, using free public data and read from Udaipur. ` +
+    `<b>${by("supported").length}</b> hold up; ${by("not supported").length} don't.`
   : `No dashboards have been built yet. Run <code>.venv/bin/python run.py</code> to build them.`;
+const PLACE = { udaipur: 0, rajasthan: 1 };
+const local = (H.now || []).filter(x => x.place in PLACE).sort((a, b) => PLACE[a.place] - PLACE[b.place]);
+if (local.length) {
+  document.getElementById("today").hidden = false;
+  document.getElementById("today-grid").innerHTML = local.map(x => `<a href="${x.href}">
+    <span class="l">${esc(x.label)}</span><span class="v">${esc(x.value)}</span><span class="nt">${esc(x.note)}</span><span class="src">${esc(x.project_title)} →</span></a>`).join("");
+}
+const lc = H.claims.filter(isLocal).sort((a, b) => VERDICT_ORDER.indexOf(a.verdict) - VERDICT_ORDER.indexOf(b.verdict));
+if (lc.length) {
+  document.getElementById("local-head").hidden = false;
+  document.getElementById("local-c").textContent = `${lc.length} claims tested on local data`;
+  document.getElementById("local-claims").innerHTML = lc.map(c => claimRow(c)).join("");
+}
+document.getElementById("all-c").textContent = n ? `${n} claims across ${H.projects.length} dashboards` : "";
 document.getElementById("tally").innerHTML = n ? VERDICT_ORDER.map(v =>
   `<a class="${vcls(v)}" href="#g-${slug(v)}"><b>${by(v).length}</b><span>${VERDICT[v]}</span></a>`).join("") : "";
 document.getElementById("groups").innerHTML = VERDICT_ORDER.map(v => {
@@ -73,15 +99,16 @@ document.getElementById("groups").innerHTML = VERDICT_ORDER.map(v => {
   const lim = LIMIT[v];
   return `<div class="group-head ${vcls(v)}" id="g-${slug(v)}"><h2 style="color:var(--v)">${VERDICT[v]}</h2><span class="c">${list.length} claim${list.length === 1 ? "" : "s"} · ${INTRO[v]}</span></div>
     <div class="claim-list">${list.map((c, i) => `<div ${i >= lim ? 'hidden data-more="' + slug(v) + '"' : ""}>${claimRow(c, { pill: false })}</div>`).join("")}</div>
-    ${list.length > lim ? `<button class="more-btn" type="button" data-g="${slug(v)}">Show all ${list.length} →</button>` : ""}`;
+    ${list.length > lim ? `<button class="more-btn" type="button" data-g="${slug(v)}">Show all ${list.length}</button>` : ""}`;
 }).join("");
 document.querySelectorAll(".more-btn").forEach(b => b.onclick = () => {
   document.querySelectorAll(`[data-more="${b.dataset.g}"]`).forEach(e => e.hidden = false); b.remove();
 });
-document.getElementById("dc").textContent = `${H.projects.length} built · ${(H.planned || []).length} planned`;
+document.getElementById("dc").textContent = "Each opens with the question, what we found, and what it means in Udaipur";
 document.getElementById("dash").innerHTML = H.projects.map(a => `
   <a class="${vcls(a.status)}" href="${a.href}"><span class="top"><b>${a.num}. ${esc(a.title)}</b>${vpill(a.status)}</span>
     <span class="sub">${esc(a.question || "")}</span>
+    ${a.local_line ? `<span class="local-line">${esc(a.local_line)}</span>` : ""}
     <span>${glossify(a.takeaway || "", true)}</span>
     <span class="sub">${a.n_claims || 0} claims tested</span></a>`).join("") +
   (H.planned || []).map(p => `<div class="planned"><span class="top"><b>${esc(p.title)}</b><span class="badge">planned</span></span><span>${esc(p.blurb)}</span></div>`).join("");

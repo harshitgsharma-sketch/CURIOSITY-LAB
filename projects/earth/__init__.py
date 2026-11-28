@@ -190,7 +190,43 @@ def build():
                 {"kind": "p", "value": mn["p"], "adj": adj["month"]}),
     ]
 
+    # ---- around Udaipur
+    U = (24.58, 73.71)
+    la, lo_ = np.radians(df["latitude"].values), np.radians(df["longitude"].values)
+    dist = 6371 * 2 * np.arcsin(np.sqrt(np.sin((la - np.radians(U[0])) / 2) ** 2 +
+                                         np.cos(np.radians(U[0])) * np.cos(la) * np.sin((lo_ - np.radians(U[1])) / 2) ** 2))
+    near = df.assign(km=dist, place=df["place"].astype(str).str.replace("Bhach?u", "Bhachau", regex=False))
+    near = near[near["km"] <= 1000].sort_values("time")
+    n300, n600 = int((near["km"] <= 300).sum()), int((near["km"] <= 600).sum())
+    biggest = near.loc[near["mag"].idxmax()] if len(near) else None
+    last_near = near[near["km"] <= 600].iloc[-1] if n600 else None
+    claims.append(P.claim("ea-udaipur", "Udaipur is safe from big earthquakes",
+                          f"Can't be put as odds from 50 years of records, but the record is quiet: {n300} quake{'s' if n300 != 1 else ''} of M5+ within 300 km of Udaipur since {START_YEAR}, "
+                          f"{n600} within 600 km. The largest within 1,000 km was M{biggest['mag']:.1f} ({biggest['time']:%Y}, {biggest['km']:.0f} km away: {biggest['place']})."
+                          if biggest is not None else "No M5+ quakes within 1,000 km in the record.",
+                          "India's seismic code puts Udaipur in a low-hazard zone; rare quakes can still be felt from far away (Gujarat, the Himalaya).",
+                          "descriptive", "Earthquakes around Udaipur", None, tags=["udaipur"]))
+
     panels = []
+    if len(near):
+        panels.append(P.local(P.chart(
+            "Earthquakes around Udaipur",
+            f"Every M5+ earthquake within 1,000 km of Udaipur since {START_YEAR} (dot size = magnitude). Udaipur is the blue star.",
+            [{"type": "scattergeo", "lat": P.ys(near["latitude"].values, 3), "lon": P.ys(near["longitude"].values, 3), "mode": "markers",
+              "text": [f"M{m:.1f} · {t:%b %Y} · {k:.0f} km · {pl}" for m, t, k, pl in zip(near["mag"], near["time"], near["km"], near["place"].astype(str))],
+              "hovertemplate": "%{text}<extra></extra>", "name": "M5+ quake",
+              "marker": {"size": P.ys((near["mag"].values - 4.5) * 6, 1), "color": "--accent-2@0.7", "line": {"color": "--card", "width": 0.6}}},
+             {"type": "scattergeo", "lat": [U[0]], "lon": [U[1]], "mode": "markers+text", "text": ["Udaipur"], "textposition": "top center", "name": "Udaipur",
+              "textfont": {"color": "--ink", "size": 12}, "marker": {"size": 14, "symbol": "star", "color": "--accent"}, "hoverinfo": "skip"}],
+            {"geo": {"scope": "asia", "projection": {"type": "mercator"}, "lataxis": {"range": [14, 35]}, "lonaxis": {"range": [62, 86]},
+                     "showcountries": True, "countrycolor": "--line", "showland": True, "landcolor": "--card", "showocean": True, "oceancolor": "--bg",
+                     "coastlinecolor": "--line", "bgcolor": "rgba(0,0,0,0)"}, "showlegend": False, "margin": {"l": 0, "r": 0, "t": 0, "b": 0}},
+            height=440)))
+        big_near = near[near["km"] <= 600].sort_values("mag", ascending=False).head(8)
+        panels.append(P.local(P.table(
+            "The biggest quakes within 600 km", "Largest M5+ earthquakes within 600 km of Udaipur since 1975 (USGS).",
+            ["Date", "Magnitude", "Distance", "Where"],
+            [[f"{r.time:%d %b %Y}", f"M{r.mag:.1f}", f"{r.km:.0f} km", r.place] for r in big_near.itertuples()])))
     last30 = df[df["time"] >= df["time"].max() - pd.Timedelta(days=30)]
     yr_now = df[df["time"].dt.year == df["time"].dt.year.max()]
     big_now = yr_now[yr_now["mag"] >= 6.0]
@@ -269,7 +305,19 @@ def build():
     now = [P.now_item(f"M6+ quakes so far in {df['time'].dt.year.max()}", f"{len(big_now)}", f"Long-run average {c6.mean():.0f} a year including aftershocks.", "low"),
            P.now_item("Largest quake in the last 30 days", f"M{last30['mag'].max():.1f}" if len(last30) else "–",
                       (last30.loc[last30['mag'].idxmax(), 'place'] if len(last30) else "") + ". Timing of big quakes is indistinguishable from chance.", "low")]
-    return {"title": "Restless Earth", "question": "Do earthquakes follow the Moon, the clock or the calendar — or is it chance?",
+    if last_near is not None:
+        now.insert(0, P.now_item("Latest M5+ quake within 600 km of Udaipur", f"M{last_near['mag']:.1f}",
+                                 f"{last_near['time']:%d %b %Y}, {last_near['km']:.0f} km away ({last_near['place']}).", "low", place="udaipur"))
+    now = [dict(n, place=n.get("place")) for n in now]
+    local_html = (f"<p>Udaipur sits on old, stable rock in one of India's lowest earthquake-hazard zones. Since {START_YEAR} the USGS recorded "
+                  f"<b>{n300}</b> quake{'s' if n300 != 1 else ''} of M5+ within 300 km and {n600} within 600 km"
+                  + (f"; the strongest in the wider region was M{biggest['mag']:.1f} in {biggest['time']:%Y}, {biggest['km']:.0f} km away ({biggest['place']})." if biggest is not None else ".")
+                  + "</p><ul><li><b>Should a full moon or a hot day worry you?</b> No: worldwide, big quakes show no link to the Moon, the hour or the month.</li>"
+                  "<li><b>Is the Earth getting shakier?</b> Not provably: big quakes arrive at a steady, random rate.</li>"
+                  "<li><b>What matters for Udaipur</b> is building quality for rare, distant shocks — not timing myths.</li></ul>")
+    story = P.story("Every big quake in the news brings the same questions: is the Earth getting shakier, is it the full moon — and could it happen here in Udaipur?",
+                    local_html, f"{n300} M5+ quake{'s' if n300 != 1 else ''} within 300 km of Udaipur since {START_YEAR}; timing myths (Moon, night, season) don't hold.")
+    return {"title": "Restless Earth", "story": story, "question": "Do earthquakes follow the Moon, the clock or the calendar — or is it chance?",
             "status": P.status_of(claims), "headline": P.summary_html(claims), "takeaway": takeaway, "evidence": evidence,
             "sources": "<a href='https://earthquake.usgs.gov/fdsnws/event/1/'>USGS ComCat</a> earthquake catalogue; <a href='https://www.gdacs.org/'>GDACS</a> disaster alerts.",
             "gaps": "NASA FIRMS fire data needs a personal API key, so wildfires aren't covered. GDACS alerts are shown, not tested: their criteria changed over time.",

@@ -33,6 +33,17 @@ def _history(pid):
         return []
 
 
+def _stamp_pages(generated):
+    """Point every page at this build's data (data/hub.js?v=STAMP) so browsers don't show yesterday's numbers."""
+    import re
+    stamp = re.sub(r"\D", "", generated)[:12]
+    for f in (page.OUT_DIR.parent).glob("*.html"):
+        t = f.read_text()
+        t2 = re.sub(r'data/hub\.js(\?v=\w+)?"', f'data/hub.js?v={stamp}"', t)
+        if t2 != t:
+            f.write_text(t2)
+
+
 def main(argv):
     sources.REFRESH = "--refresh" in argv
     only = set(argv[argv.index("--only") + 1].split(",")) if "--only" in argv else None
@@ -60,7 +71,8 @@ def main(argv):
             spec["datasets"] = [{"name": k, "end": v} for k, v in sorted(sources.LOG.items(), key=lambda kv: kv[1])]
             page.write_project(spec)
             card = {k: spec.get(k) for k in CARD_KEYS}
-            card.update(href=href, datasets=spec["datasets"], n_claims=len(spec.get("claims", [])))
+            card.update(href=href, datasets=spec["datasets"], n_claims=len(spec.get("claims", [])),
+                        local_line=(spec.get("story") or {}).get("local_line"))
             for c in spec.get("claims", []):
                 c.update(project=pid, project_title=spec["title"],
                          href=href + ("#" + page.slug(c["panel"]) if c.get("panel") else ""))
@@ -82,6 +94,7 @@ def main(argv):
     generated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     page.write_hub(sorted(cards, key=lambda c: c["num"]), generated, claims, now,
                    sorted(history, key=lambda h: h["date"], reverse=True), PLANNED)
+    _stamp_pages(generated)
     print(f"{len(claims)} claims, {len(now)} current readings -> site/data/hub.js")
     print("serve: python3 -m http.server 8778 --directory site  ->  http://localhost:8778")
 
