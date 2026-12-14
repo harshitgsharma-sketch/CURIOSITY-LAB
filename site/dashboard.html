@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dashboard · Curiosity Lab</title>
-<link rel="stylesheet" href="assets/site.css?v=6">
+<meta name="description" content="A Curiosity Lab dashboard: popular claims tested against chance with free public data, read from Udaipur.">
+<meta property="og:title" content="Dashboard · Curiosity Lab">
+<meta property="og:description" content="A Curiosity Lab dashboard: popular claims tested against chance with free public data, read from Udaipur.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#1b4f78">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css?v=7">
 </head>
 <body>
 <div class="layout">
@@ -23,9 +30,9 @@
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.3/plotly.min.js"></script>
-<script src="assets/glossary.js?v=6"></script>
-<script src="assets/render.js?v=6"></script>
-<script src="data/hub.js?v=202612140326"></script>
+<script src="assets/glossary.js?v=7"></script>
+<script src="assets/render.js?v=7"></script>
+<script src="data/hub.js?v=202612140818"></script>
 <script>
 const id = (new URLSearchParams(location.search).get("id") || "").replace(/[^a-z0-9_-]/g, "");
 shell(id);

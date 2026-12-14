@@ -163,7 +163,8 @@ def build():
                           f"{'Yes' if ct_['p'] < 0.05 else 'No'}: chasing sides win {_pct(ct_['rate'], 1)} of decided men's T20Is.",
                           f"{ct_['k']:,} of {ct_['n']:,} decided games; {P.fmt_p(ct_['p'])}.",
                           _verdict(ct_["p"], adj["chase-t20i"], ct_["rate"] - 0.5 >= 0.02), "Chasing win rate by season", "T20Is",
-                          {"kind": "p", "value": ct_["p"], "adj": adj["chase-t20i"]}))
+                          {"kind": "p", "value": ct_["p"], "adj": adj["chase-t20i"]},
+                          null=P.coin_world(ct_["k"], ct_["n"], 0.5, "two", "T20Is won by the chasing side")))
     claims.append(P.claim("cr-chase-trend", "The IPL's chasing edge has grown over the years",
                           f"{'Yes' if ci_['trend_p'] < 0.05 else 'No clear trend'}: the chase win rate moved {_pts(ci_['trend'])} per decade.",
                           f"Season-block permutation over {len(ci_['seasons'])} seasons; {P.fmt_p(ci_['trend_p'])}.",

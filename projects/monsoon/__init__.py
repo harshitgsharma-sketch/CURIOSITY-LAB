@@ -106,7 +106,7 @@ def corr_test(x, y, label, n=10000):
     r, lo, hi = T.bootstrap_corr(d["x"], d["y"], seed=T.seed_for("monsoon", label))
     rng = np.random.default_rng(T.seed_for("monsoon", label, "p"))
     null = [np.corrcoef(d["x"].values, rng.permutation(d["y"].values))[0, 1] for _ in range(n)]
-    return {"r": r, "lo": lo, "hi": hi, "p": T.emp_p(null, r, "less"), "n": len(d), "d": d}
+    return {"r": r, "lo": lo, "hi": hi, "p": T.emp_p(null, r, "less"), "n": len(d), "d": d, "null": null}
 
 
 def peak_months(idx, commodity, months):
@@ -182,27 +182,29 @@ def build():
                 f"{LEADC('food', t_food)}: across {t_food['n']} monsoons, rain and the next year's change in staple-food prices show {ci(t_food)}. "
                 f"After dry monsoons (10%+ below normal) staples rose {np.expm1(dry_food.mean()):+.0%} on average vs {np.expm1(wet_food.mean()):+.0%} otherwise.",
                 f"{len(STAPLES)} staples, WFP retail prices {rng_}; years shuffled, one-sided {P.fmt_p(t_food['p'])}. Against each year's 5-year neighbourhood: {t_food_rel['r']:+.2f}.",
-                v["food"], "Rain and food prices", None, {"kind": "corr", "value": t_food["r"], "lo": t_food["lo"], "hi": t_food["hi"]}),
+                v["food"], "Rain and food prices", None, {"kind": "corr", "value": t_food["r"], "lo": t_food["lo"], "hi": t_food["hi"]}, null=P.null_world(t_food["null"], t_food["r"], "less", "correlation between the two, in a world where they are unrelated")),
         P.claim("mo-onion", "Onion prices spike after a bad monsoon",
                 f"{LEADC('onion', t_onion)}: {ci(t_onion)} between monsoon rain and the next year's onion price change.",
                 f"{t_onion['n']} years; one-sided {P.fmt_p(t_onion['p'])}.", v["onion"], "Rain and food prices", None,
-                {"kind": "corr", "value": t_onion["r"], "lo": t_onion["lo"], "hi": t_onion["hi"]}),
+                {"kind": "corr", "value": t_onion["r"], "lo": t_onion["lo"], "hi": t_onion["hi"]}, null=P.null_world(t_onion["null"], t_onion["r"], "less", "correlation between the two, in a world where they are unrelated")),
         P.claim("mo-pulse", "Dal (pulse) prices rise after a weak monsoon",
                 f"{LEADC('pulse', t_pulse)}: {ci(t_pulse)} between monsoon rain and the next year's lentil price change.",
                 f"{t_pulse['n']} years; one-sided {P.fmt_p(t_pulse['p'])}.", v["pulse"], "Rain and food prices", None,
-                {"kind": "corr", "value": t_pulse["r"], "lo": t_pulse["lo"], "hi": t_pulse["hi"]}),
+                {"kind": "corr", "value": t_pulse["r"], "lo": t_pulse["lo"], "hi": t_pulse["hi"]}, null=P.null_world(t_pulse["null"], t_pulse["r"], "less", "correlation between the two, in a world where they are unrelated")),
         P.claim("mo-enso", "El Niño brings a weak monsoon",
                 f"{LEADC('enso', t_enso)}: {ci(t_enso)} between the June–August Niño index and monsoon rain since {int(t_enso['d'].index.min())}.",
                 f"{t_enso['n']} years; one-sided {P.fmt_p(t_enso['p'])}.", v["enso"], "El Niño and the monsoon", None,
-                {"kind": "corr", "value": t_enso["r"], "lo": t_enso["lo"], "hi": t_enso["hi"]}),
+                {"kind": "corr", "value": t_enso["r"], "lo": t_enso["lo"], "hi": t_enso["hi"]}, null=P.null_world(t_enso["null"], t_enso["r"], "less", "correlation between the two, in a world where they are unrelated")),
         P.claim("mo-onion-season", "Onion prices peak every autumn",
                 f"{P.LEAD[v['onion-season']]}: onions hit their yearly high in September–December in {on_pk['k']} of {on_pk['n']} years.",
                 f"Against a 4-in-12 chance each year ({P.fmt_p(on_pk['p'])}).", v["onion-season"], "The price calendar", None,
-                {"kind": "p", "value": on_pk["p"], "adj": adj["onion-season"]}),
+                {"kind": "p", "value": on_pk["p"], "adj": adj["onion-season"]},
+                null=P.coin_world(on_pk["k"], on_pk["n"], 4 / 12, "greater", "years in which onions peaked in September–December")),
         P.claim("mo-tomato-season", "Tomato prices peak in the monsoon months",
                 f"{P.LEAD[v['tomato-season']]}: tomatoes hit their yearly high in June–August in {to_pk['k']} of {to_pk['n']} years.",
                 f"Against a 3-in-12 chance each year ({P.fmt_p(to_pk['p'])}).", v["tomato-season"], "The price calendar", None,
-                {"kind": "p", "value": to_pk["p"], "adj": adj["tomato-season"]}),
+                {"kind": "p", "value": to_pk["p"], "adj": adj["tomato-season"]},
+                null=P.coin_world(to_pk["k"], to_pk["n"], 3 / 12, "greater", "years in which tomatoes peaked in June–August")),
     ]
 
     claims += [
@@ -215,11 +217,11 @@ def build():
         P.claim("mo-ud-enso", "El Niño means a dry monsoon in Udaipur",
                 f"{LEADC('ud-enso', t_ud_enso)}: {ci(t_ud_enso)} between the Jun–Aug Niño index and Udaipur's monsoon rain.",
                 f"{t_ud_enso['n']} years; one-sided {P.fmt_p(t_ud_enso['p'])}.", v["ud-enso"], "Udaipur's monsoon, year by year", None,
-                {"kind": "corr", "value": t_ud_enso["r"], "lo": t_ud_enso["lo"], "hi": t_ud_enso["hi"]}, tags=["udaipur"]),
+                {"kind": "corr", "value": t_ud_enso["r"], "lo": t_ud_enso["lo"], "hi": t_ud_enso["hi"]}, tags=["udaipur"], null=P.null_world(t_ud_enso["null"], t_ud_enso["r"], "less", "correlation between the two, in a world where they are unrelated")),
         P.claim("mo-rj-food", "A weak monsoon raises food prices in Rajasthan's markets",
                 f"{LEADC('rj-food', t_rj)}: {ci(t_rj)} between Rajasthan's monsoon rain and the next year's change in staple prices in Rajasthan markets.",
                 f"{t_rj['n']} years, WFP markets in Rajasthan (Jaipur, Jodhpur, Kota, Udaipur and others); one-sided {P.fmt_p(t_rj['p'])}.",
-                v["rj-food"], "Rajasthan's rain and Rajasthan's prices", None, {"kind": "corr", "value": t_rj["r"], "lo": t_rj["lo"], "hi": t_rj["hi"]}, tags=["rajasthan"]),
+                v["rj-food"], "Rajasthan's rain and Rajasthan's prices", None, {"kind": "corr", "value": t_rj["r"], "lo": t_rj["lo"], "hi": t_rj["hi"]}, tags=["rajasthan"], null=P.null_world(t_rj["null"], t_rj["r"], "less", "correlation between the two, in a world where they are unrelated")),
     ]
 
     panels = []

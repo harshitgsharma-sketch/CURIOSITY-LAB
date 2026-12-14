@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>All Claims · Curiosity Lab</title>
-<link rel="stylesheet" href="assets/site.css?v=6">
+<meta name="description" content="Every claim tested on Curiosity Lab: search, filter by verdict and robustness, and replay tests against chance.">
+<meta property="og:title" content="All Claims · Curiosity Lab">
+<meta property="og:description" content="Every claim tested on Curiosity Lab: search, filter by verdict and robustness, and replay tests against chance.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#1b4f78">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css?v=7">
 </head>
 <body>
 <div class="layout">
@@ -14,13 +21,16 @@
     <div class="wrap">
       <header>
         <h1>All claims</h1>
-        <p class="q">Every claim we tested, across all dashboards. Filter, search, and click any claim to jump to the chart that settles it.</p>
+        <p class="q">Every claim we tested, across all dashboards. Filter, search, and click any claim to jump to the chart that settles it, or open its own page to replay it against chance and share it.</p>
       </header>
       <div class="toolbar">
         <input class="search" id="q" type="search" placeholder="Search claims, e.g. 'toss', 'home', 'luck'" aria-label="Search claims">
         <select class="filter" id="v" aria-label="Verdict"><option value="">Any verdict</option></select>
         <select class="filter" id="a" aria-label="Dashboard"><option value="">All dashboards</option></select>
         <select class="filter" id="g" aria-label="Segment"><option value="">Any segment</option></select>
+        <select class="filter" id="r" aria-label="Robustness"><option value="">Any robustness</option><option value="Robust">Robust</option><option value="Somewhat robust">Somewhat robust</option><option value="Fragile">Fragile</option><option value="none">Not re-tested</option></select>
+        <select class="filter" id="k" aria-label="Kind of claim"><option value="">Claims about the world</option><option value="meta">Checks of our own methods</option><option value="all">Everything</option></select>
+        <select class="filter" id="x" aria-label="More filters"><option value="">No other filter</option><option value="local">Close to home (Udaipur & Rajasthan)</option><option value="replay">Can be replayed against chance</option></select>
         <select class="filter" id="s" aria-label="Sort"><option value="evidence">Sort: strongest evidence first</option><option value="project">Sort: by dashboard</option></select>
       </div>
       <div class="toolbar"><span class="sub" id="count"></span></div>
@@ -30,9 +40,9 @@
     </div>
   </div>
 </div>
-<script src="assets/glossary.js?v=6"></script>
-<script src="assets/render.js?v=6"></script>
-<script src="data/hub.js?v=202612140326"></script>
+<script src="assets/glossary.js?v=7"></script>
+<script src="assets/render.js?v=7"></script>
+<script src="data/hub.js?v=202612140818"></script>
 <script>
 shell("claims");
 const H = window.HUB || { projects: [], claims: [] };
@@ -53,20 +63,26 @@ function strengthScore(c) {
 const num = id => (H.projects.find(p => p.id === id) || { num: 99 }).num;
 
 // Filters live in the URL so a filtered view can be shared.
-const KEYS = ["q", "v", "a", "g", "s"];
+const KEYS = ["q", "v", "a", "g", "r", "k", "x", "s"];
+const isMeta = c => (c.tags || []).includes("meta");
+const isLocal = c => (c.tags || []).some(t => t === "udaipur" || t === "rajasthan");
 const params = new URLSearchParams(location.search);
 for (const k of KEYS) if (params.get(k)) $(k).value = params.get(k);
 
 function render() {
   const q = $("q").value.trim().toLowerCase(), v = $("v").value, a = $("a").value, g = $("g").value, s = $("s").value;
+  const r = $("r").value, k = $("k").value, x = $("x").value;
   let list = H.claims.filter(c =>
     (!q || [c.claim, c.takeaway, c.evidence, c.project_title, c.segment].join(" ").toLowerCase().includes(q)) &&
-    (!v || c.verdict === v) && (!a || c.project === a) && (!g || c.segment === g));
+    (!v || c.verdict === v) && (!a || c.project === a) && (!g || c.segment === g) &&
+    (!r || (r === "none" ? !c.robust : c.robust && c.robust.label === r)) &&
+    (k === "all" || (k === "meta" ? isMeta(c) : !isMeta(c))) &&
+    (!x || (x === "local" ? isLocal(c) : !!c.null)));
   if (s === "evidence") list.sort((x, y) => rank(x) - rank(y));
   if (s === "project") list.sort((x, y) => num(x.project) - num(y.project));
   $("list").innerHTML = list.length ? list.map(c => claimRow(c)).join("") :
     `<p class="sub">${H.claims.length ? "No claims match these filters." : "No claims yet — run python run.py."}</p>`;
-  $("count").textContent = `${list.length} of ${H.claims.length} claims`;
+  $("count").textContent = `${list.length} of ${H.claims.length} claims` + (k ? "" : ` (${H.claims.filter(isMeta).length} checks of our own methods hidden; see 'Claims about')`);
   const out = new URLSearchParams();
   for (const k of KEYS) if ($(k).value && !(k === "s" && $(k).value === "evidence")) out.set(k, $(k).value);
   history.replaceState(null, "", location.pathname + (out.toString() ? "?" + out : ""));

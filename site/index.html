@@ -4,8 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Curiosity Lab</title>
-<meta name="description" content="Popular claims tested honestly against chance with free public data.">
-<link rel="stylesheet" href="assets/site.css?v=6">
+<meta name="description" content="Popular claims about cricket, the monsoon, smog, earthquakes, elections and Udaipur's weather, tested honestly against chance with free public data.">
+<meta property="og:title" content="Curiosity Lab">
+<meta property="og:description" content="Popular claims about cricket, the monsoon, smog, earthquakes, elections and Udaipur's weather, tested honestly against chance with free public data.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#1b4f78">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css?v=7">
 <style>
   .hero { margin: 8px 0 22px; max-width: 760px; }
   .hero h1 { font-size: clamp(30px, 4vw, 42px); }
@@ -26,6 +32,13 @@
   .tally a:hover { border-color: var(--accent); text-decoration: none; }
   .tally b { display: block; font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--v); }
   .tally span { font-size: 14px; color: var(--muted); }
+  .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 6px 0 4px; }
+  .checks a { display: grid; gap: 4px; align-content: start; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; color: var(--ink); text-decoration: none; }
+  .checks a:hover { border-color: var(--accent); text-decoration: none; }
+  .checks b { font-size: 26px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .checks .l { font-size: 15px; font-weight: 600; }
+  .checks .nt { font-size: 13px; color: var(--muted); }
+  .checks .go { font-size: 13px; color: var(--accent); }
   .quick { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 10px 0 4px; font-size: 15px; }
   @media (max-width: 600px) { .tally { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hero .lead { font-size: 17px; } .today { padding: 16px; } }
 </style>
@@ -50,6 +63,8 @@
       <div class="group-head"><h2>Everything we tested</h2><span class="c" id="all-c"></span></div>
       <div class="tally" id="tally"></div>
       <nav class="quick" aria-label="Shortcuts"><a href="claims.html">Search and filter all claims</a><a href="now.html">All latest readings</a><a href="glossary.html">How we test, in plain words</a></nav>
+      <div class="group-head" id="trust-head" hidden><h2>Can you trust these verdicts?</h2><span class="c">How the site checks its own work. Every number here is recomputed on each build.</span></div>
+      <div class="checks" id="trust"></div>
       <div id="groups"></div>
       <div class="group-head"><h2 id="dh">The dashboards</h2><span class="c" id="dc"></span></div>
       <div class="dash-cards" id="dash"></div>
@@ -59,9 +74,9 @@
     </div>
   </div>
 </div>
-<script src="assets/glossary.js?v=6"></script>
-<script src="assets/render.js?v=6"></script>
-<script src="data/hub.js?v=202612140326" onerror="void 0"></script>
+<script src="assets/glossary.js?v=7"></script>
+<script src="assets/render.js?v=7"></script>
+<script src="data/hub.js?v=202612140818" onerror="void 0"></script>
 <script>
 shell("home");
 const H = window.HUB || { projects: [], claims: [], planned: [], now: [], history: [] };
@@ -98,6 +113,36 @@ if (lc.length) {
 document.getElementById("all-c").textContent = n ? `${n} claims across ${H.projects.length} pages` : "";
 document.getElementById("tally").innerHTML = n ? VERDICT_ORDER.map(v =>
   `<a class="${vcls(v)}" href="#g-${slug(v)}"><b>${by(v).length}</b><span>${VERDICT[v]}</span></a>`).join("") : "";
+// ---- "Can you trust these verdicts?": robustness, forecasts, pre-registration, chance replays (all from this build's data)
+(function trust() {
+  const REPO = "https://github.com/harshitgsharma-sketch/CURIOSITY-LAB/blob/feat/shared-toolkit-cricket/";
+  const tiles = [];
+  const rb = H.claims.filter(c => c.robust);
+  if (rb.length) {
+    const robust = rb.filter(c => c.robust.label === "Robust").length, fragile = rb.filter(c => c.robust.label === "Fragile").length;
+    const heldFragile = rb.filter(c => c.verdict === "supported" && c.robust.label === "Fragile").length;
+    tiles.push({ href: "dashboard.html?id=robustness", v: `${robust} of ${rb.length}`, l: "verdicts survive other reasonable choices",
+      nt: `Each re-run many ways (time window, thresholds, what counts). ${fragile} fragile; ${heldFragile ? heldFragile + " of them a 'Holds up'." : "none of them a 'Holds up'."}`, go: "See every version" });
+  }
+  const fc = H.claims.find(c => c.id === "fc-calibrated");
+  if (fc && fc.metric) tiles.push({ href: "dashboard.html?id=forecasts", v: `${Math.round(fc.metric.value * 100)}%`, l: "of our 80% forecast ranges caught the outcome",
+    nt: "Backtested with only the data available at the time. Next year's forecasts are on the record before the data exist.", go: "Open forecasts" });
+  const nn = H.claims.filter(c => c.null);
+  if (nn.length) {
+    const pool = nn.filter(c => ["supported", "mixed", "not supported"].includes(c.verdict) && !(c.tags || []).includes("meta"));
+    const day = Math.floor(Date.now() / 864e5), pick = (pool.length ? pool : nn)[day % (pool.length || nn.length)];
+    tiles.push({ href: `claim.html?id=${encodeURIComponent(pick.id)}`, v: `${nn.length}`, l: "claims you can replay against chance",
+      nt: `Today: "${pick.claim}". Watch 1,000 worlds where it's false and see where reality lands.`, go: "Shuffle the universe" });
+  }
+  tiles.push({ href: REPO + "research/PREREGISTRATION.md", v: "Written first", l: "predictions recorded before the data were analysed",
+    nt: "Including the ones that failed, and every change made afterwards, with the reason.", go: "Read the pre-registration", ext: true });
+  tiles.push({ href: "quiz.html", v: "Guess first", l: "test your own instincts on ten claims",
+    nt: "Say how sure you are before you see the verdict; get a score for being right and honest.", go: "Start the quiz" });
+  if (!WORLD.length) return;
+  document.getElementById("trust-head").hidden = false;
+  document.getElementById("trust").innerHTML = tiles.map(t => `<a href="${t.href}"${t.ext ? ' rel="noopener"' : ""}>
+    <b>${esc(t.v)}</b><span class="l">${esc(t.l)}</span><span class="nt">${esc(t.nt)}</span><span class="go">${esc(t.go)} →</span></a>`).join("");
+})();
 document.getElementById("groups").innerHTML = VERDICT_ORDER.map(v => {
   const list = by(v);
   if (!list.length) return "";

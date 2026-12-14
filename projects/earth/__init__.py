@@ -86,7 +86,7 @@ def trend(counts, n_perm=10000, seed=1):
     ry = pd.Series(y).rank().values
     null = np.array([np.corrcoef(rng.permutation(rc), ry)[0, 1] for _ in range(n_perm)])
     slope = np.polyfit(y, c, 1)[0]
-    return {"r": r, "p": T.emp_p(null, r, "two"), "slope": float(slope), "mean": float(c.mean())}
+    return {"r": r, "p": T.emp_p(null, r, "two"), "slope": float(slope), "mean": float(c.mean()), "null": null}
 
 
 def dispersion(counts, n_sim=10000, seed=2):
@@ -168,7 +168,8 @@ def build():
                  f"(rank correlation with year {tr6['r']:+.2f}, {P.survives(tr6['p'], adj['trend'])}). "
                  f"For M6.5+ the drift is {tr65['r']:+.2f} ({P.fmt_p(tr65['p'])}); changes in how magnitudes are measured can move counts near a cut-off."),
                 f"M6+ after removing aftershocks, {START_YEAR}–{last_full}; permutation {P.fmt_p(tr6['p'])}.", v["trend"], "Big earthquakes per year", None,
-                {"kind": "p", "value": tr6["p"], "adj": adj["trend"]}),
+                {"kind": "p", "value": tr6["p"], "adj": adj["trend"]},
+                null=P.null_world(tr6["null"], tr6["r"], "two", "rank correlation of yearly counts with the year")),
         P.claim("ea-cluster", "Big earthquakes come in clusters worldwide",
                 (f"{P.LEAD[v['cluster']]}: once aftershocks are removed, yearly counts of M7+ quakes vary {disp_main['ratio']:.1f}× as much as pure chance "
                  f"(1.0) would give; with aftershocks left in it's {disp_all['ratio']:.1f}×."),

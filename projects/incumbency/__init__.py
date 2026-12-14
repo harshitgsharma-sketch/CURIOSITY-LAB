@@ -92,7 +92,8 @@ def build():
         P.claim("in-lose", "Most sitting MPs who stand again lose",
                 f"{P.LEAD[v['lose']] if k_inc / n_inc < 0.5 else 'No'}: sitting MPs who recontested won {P.pct(k_inc / n_inc)} of the time across {len(by_year)} elections.",
                 f"{k_inc:,} wins in {n_inc:,} re-contests, 1967–2019; one-sided {P.fmt_p(p_lose)} against a coin flip.",
-                v["lose"], "Re-election rate by election", None, {"kind": "p", "value": p_lose, "adj": adj["lose"]}),
+                v["lose"], "Re-election rate by election", None, {"kind": "p", "value": p_lose, "adj": adj["lose"]},
+                null=P.coin_world(k_inc, n_inc, 0.5, "less", "re-contests won by the sitting MP")),
         P.claim("in-disadvantage", "Being the sitting MP is a disadvantage in India",
                 (f"{P.LEAD[v['disadvantage']]}: in seats a party already holds, it keeps the seat {P.pct(adv['rate_group'])} of the time with the sitting MP "
                  f"vs {P.pct(adv['rate_other'])} with a new face ({pts(adv['gap'])})." if adv["gap"] < 0 else
@@ -118,7 +119,8 @@ def build():
                 f"{P.LEAD[v['margin']]}: MPs who won by under 5 points were re-elected {P.pct(close)} of the time vs {P.pct(safe)} for those who won by 15+; "
                 f"previous margin separates winners from losers with AUROC {au:.2f}.",
                 f"{len(im):,} re-contests with a known previous margin; shuffled within election, {P.fmt_p(p_margin)}.",
-                v["margin"], "Previous margin and re-election", None, {"kind": "auroc", "value": au}),
+                v["margin"], "Previous margin and re-election", None, {"kind": "auroc", "value": au},
+                null=P.null_world(null_au, au, "greater", "how well last time's margin separates winners from losers (AUROC; 0.5 = no better than chance)")),
     ]
 
     claims.append(P.claim("in-rajasthan", "Rajasthan is tougher on sitting MPs than the rest of India",
