@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What Changed · Curiosity Lab</title>
-<link rel="stylesheet" href="assets/site.css?v=5">
+<link rel="stylesheet" href="assets/site.css?v=6">
 <style>
   .hist { display: grid; gap: 10px; }
   .hist .card { display: grid; gap: 6px; }
@@ -32,9 +32,9 @@
     </div>
   </div>
 </div>
-<script src="assets/glossary.js?v=5"></script>
-<script src="assets/render.js?v=5"></script>
-<script src="data/hub.js?v=202611280854"></script>
+<script src="assets/glossary.js?v=6"></script>
+<script src="assets/render.js?v=6"></script>
+<script src="data/hub.js?v=202612140326"></script>
 <script>
 shell("changes");
 const H = window.HUB || { projects: [], history: [] };
@@ -42,7 +42,7 @@ const projOf = id => H.projects.find(a => a.id === id) || { title: id, href: "#"
 document.getElementById("hc").textContent = `${H.history.length} revision${H.history.length === 1 ? "" : "s"}`;
 document.getElementById("hist").innerHTML = H.history.length ? H.history.map(h => `<section class="card">
   <h2>${esc(h.change)}</h2>
-  <span class="sub">${esc(h.date)} · <a href="${projOf(h.project).href}${h.anchor ? "#" + esc(h.anchor) : ""}">${esc(projOf(h.project).title)}</a>${h.verdict ? " · now " + vpill(h.verdict) : ""}</span>
+  <span class="sub">${h.auto ? "Automatic · " : ""}${esc(h.date)} · <a href="${projOf(h.project).href}${h.anchor ? "#" + esc(h.anchor) : ""}">${esc(projOf(h.project).title)}</a>${h.verdict ? " · now " + vpill(h.verdict) : ""}</span>
   <div class="ba"><div><b>Before</b>${glossify(h.before)}</div><div><b>After</b>${glossify(h.after)}</div></div>
   <div class="why">Why: ${glossify(h.why)}</div></section>`).join("") : `<div class="empty">No revisions yet.</div>`;
 const rows = [];

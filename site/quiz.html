@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guess first · Curiosity Lab</title>
+<link rel="stylesheet" href="assets/site.css?v=6">
+<style>
+  .qz { max-width: 720px; }
+  .qz .card { padding: 22px; }
+  .qz .claim-t { font-size: 24px; font-weight: 700; line-height: 1.3; margin: 6px 0 4px; }
+  .qz .from { color: var(--muted); font-size: 14px; }
+  .choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 18px 0 10px; }
+  @media (max-width: 520px) { .choices { grid-template-columns: 1fr; } }
+  .choice { min-height: 48px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 16px; cursor: pointer; padding: 10px; }
+  .choice[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 650; }
+  .choice:focus-visible, .btn:focus-visible, input[type=range]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .conf { display: grid; gap: 6px; margin: 10px 0 16px; }
+  .conf label { font-size: 15px; }
+  .conf input { width: 100%; accent-color: var(--ink); min-height: 32px; }
+  .btn { min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); font: inherit; font-size: 16px; cursor: pointer; }
+  .btn.ghost { background: var(--card); color: var(--ink); border-color: var(--line); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .reveal { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .reveal p { margin: 8px 0; }
+  .progress { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .score { font-size: 40px; font-weight: 750; font-variant-numeric: tabular-nums; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
+  .stats div { background: var(--bg); border-radius: 9px; padding: 12px; }
+  .stats b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stats span { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="side" id="side" aria-label="Site"></nav>
+  <div class="main">
+    <button class="menu-btn" type="button" aria-label="Open menu"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Menu</button>
+    <div class="wrap qz">
+      <header>
+        <h1>Guess first</h1>
+        <p class="q">Ten popular claims. Before you see our test, say whether you think each one holds up, and how sure you are.
+          At the end you get a score that rewards being right and being honest about how sure you were.</p>
+      </header>
+      <div id="area"></div>
+      <footer>Your answers stay on this device (saved in your browser only). Scoring: the <a href="glossary.html#brier-score">Brier score</a>; lower is better.
+        Guessing one-third for each answer scores 0.67.</footer>
+    </div>
+  </div>
+</div>
+<script src="assets/glossary.js?v=6"></script>
+<script src="assets/render.js?v=6"></script>
+<script src="data/hub.js?v=202612140326"></script>
+<script>
+shell("quiz");
+const H = window.HUB || { claims: [] };
+const OPTS = ["supported", "mixed", "not supported"];
+const POOL = H.claims.filter(c => OPTS.includes(c.verdict) && !(c.tags || []).includes("meta"));
+const KEY = "cl-quiz-v1";
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+const save = a => { try { localStorage.setItem(KEY, JSON.stringify(a.slice(-500))); } catch (e) {} };
+const area = document.getElementById("area");
+
+// Brier score for three outcomes: the chosen answer gets probability `conf`, the other two share the rest.
+function brier(guess, conf, truth) {
+  return OPTS.reduce((s, o) => { const p = o === guess ? conf : (1 - conf) / 2; return s + (p - (o === truth ? 1 : 0)) ** 2; }, 0);
+}
+
+function pickRound() {
+  const seen = new Set(load().map(a => a.id));
+  // Prefer claims not answered before; keep a mix of verdicts.
+  const fresh = POOL.filter(c => !seen.has(c.id)), src = fresh.length >= 10 ? fresh : POOL;
+  const shuffled = src.map(c => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const out = [];
+  for (const v of OPTS) out.push(...shuffled.filter(c => c.verdict === v).slice(0, 3));
+  for (const c of shuffled) if (out.length < 10 && !out.includes(c)) out.push(c);
+  return out.slice(0, 10).map(c => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+}
+
+let round = [], i = 0, answers = [];
+function start() { round = pickRound(); i = 0; answers = []; ask(); }
+
+function ask() {
+  const c = round[i];
+  area.innerHTML = `<section class="card">
+    <div class="progress">Claim ${i + 1} of ${round.length} · from ${esc(c.project_title)}</div>
+    <p class="claim-t">${esc(c.claim)}</p>
+    <div class="choices" role="group" aria-label="Your guess">${OPTS.map(o => `<button type="button" class="choice" data-o="${o}" aria-pressed="false">${VERDICT[o]}</button>`).join("")}</div>
+    <div class="conf"><label for="cf">How sure are you? <b id="cfv">60%</b></label>
+      <input id="cf" type="range" min="34" max="99" value="60" step="1" aria-describedby="cfh">
+      <span class="sub" id="cfh">34% = a pure guess between the three; 99% = certain.</span></div>
+    <button class="btn" id="lock" type="button" disabled>Lock in my guess</button>
+    <div id="rv"></div></section>`;
+  let guess = null;
+  const cf = area.querySelector("#cf"), lock = area.querySelector("#lock");
+  cf.oninput = () => area.querySelector("#cfv").textContent = cf.value + "%";
+  area.querySelectorAll(".choice").forEach(b => b.onclick = () => {
+    guess = b.dataset.o; area.querySelectorAll(".choice").forEach(x => x.setAttribute("aria-pressed", x === b)); lock.disabled = false;
+  });
+  lock.onclick = () => {
+    const conf = cf.value / 100, sc = brier(guess, conf, c.verdict), right = guess === c.verdict;
+    answers.push({ id: c.id, guess, conf, verdict: c.verdict, brier: sc, t: Date.now() });
+    area.querySelectorAll(".choice, #cf").forEach(x => x.disabled = true);
+    lock.remove();
+    area.querySelector("#rv").innerHTML = `<div class="reveal">
+      <p>${vpill(c.verdict)} <b>${right ? "You got it." : `You said ${VERDICT[guess]}.`}</b> <span class="sub">Score for this one: ${sc.toFixed(2)}</span></p>
+      <p>${glossify(c.takeaway, false)}</p>
+      <p class="sub"><a href="claim.html?id=${encodeURIComponent(c.id)}">${c.null ? "Replay it against chance" : "Details and share card"}</a> · <a href="${c.href}">See the chart</a></p>
+      <button class="btn" id="next" type="button">${i + 1 < round.length ? "Next claim" : "See my score"}</button></div>`;
+    const nx = area.querySelector("#next"); nx.focus();
+    nx.onclick = () => { i++; i < round.length ? ask() : finish(); };
+  };
+}
+
+function finish() {
+  const all = load().concat(answers); save(all);
+  const mean = a => a.reduce((s, x) => s + x.brier, 0) / a.length;
+  const acc = a => a.filter(x => x.guess === x.verdict).length / a.length;
+  const sure = all.filter(x => x.conf >= 0.8), unsure = all.filter(x => x.conf < 0.6);
+  const m = mean(answers);
+  const words = m < 0.45 ? "Sharp: better than most guessers." : m < 0.67 ? "Better than guessing." : "No better than guessing: popular claims are tricky.";
+  area.innerHTML = `<section class="card">
+    <div class="progress">Your score this round</div>
+    <div class="score">${m.toFixed(2)}</div>
+    <p>${words} <span class="sub">Guessing one-third each scores 0.67; perfect is 0.</span></p>
+    <div class="stats">
+      <div><b>${answers.filter(x => x.guess === x.verdict).length} of ${answers.length}</b><span>right this round</span></div>
+      <div><b>${all.length}</b><span>claims answered on this device</span></div>
+      <div><b>${(acc(all) * 100).toFixed(0)}%</b><span>right overall</span></div>
+      ${sure.length >= 5 ? `<div><b>${(acc(sure) * 100).toFixed(0)}%</b><span>right when 80%+ sure (${sure.length})</span></div>` : ""}
+      ${unsure.length >= 5 ? `<div><b>${(acc(unsure) * 100).toFixed(0)}%</b><span>right when under 60% sure (${unsure.length})</span></div>` : ""}
+    </div>
+    <p class="sub">${calibrationLine(all)}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="again" type="button">Ten more</button>
+      <a class="btn ghost" href="claims.html" style="display:inline-flex;align-items:center">See all claims</a></div></section>`;
+  area.querySelector("#again").onclick = start;
+}
+
+function calibrationLine(all) {
+  if (all.length < 10) return "Answer more claims to see whether your confidence matches your hit rate.";
+  const avgConf = all.reduce((s, x) => s + x.conf, 0) / all.length, hit = all.filter(x => x.guess === x.verdict).length / all.length;
+  const gap = avgConf - hit;
+  return Math.abs(gap) < 0.07 ? `Well calibrated: you said ${(avgConf * 100).toFixed(0)}% sure on average and were right ${(hit * 100).toFixed(0)}% of the time.`
+    : gap > 0 ? `Overconfident: you said ${(avgConf * 100).toFixed(0)}% sure on average but were right ${(hit * 100).toFixed(0)}% of the time.`
+    : `Underconfident: you said ${(avgConf * 100).toFixed(0)}% sure on average and were right ${(hit * 100).toFixed(0)}% of the time.`;
+}
+
+if (POOL.length < 10) area.innerHTML = `<div class="empty">Not enough claims yet. Run <code>.venv/bin/python run.py</code>.</div>`;
+else start();
+</script>
+</body>
+</html>

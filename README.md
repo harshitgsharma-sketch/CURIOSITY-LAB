@@ -2,7 +2,7 @@
 
 Evidence-first dashboards on everyday topics. Each one takes popular claims, tests them honestly against chance with free public data, and says in plain language what holds up.
 
-Written for a reader in **Udaipur, Rajasthan**. The hub opens with *Udaipur & Rajasthan today* (live local readings) and the claims tested on local data, then every claim by verdict and the ten dashboards. Each dashboard tells its story in the same order: the question people ask → what we found → what it means if you live in Udaipur → local panels → the evidence → method → sources. See [DESIGN.md](DESIGN.md) for the visual rules.
+Written for a reader in **Udaipur, Rajasthan**. The hub opens with *Udaipur & Rajasthan today* (live local readings) and the claims tested on local data, then every claim by verdict, the eleven dashboards, and five pages that check the site's own work. Each dashboard tells its story in the same order: the question people ask → what we found → what it means if you live in Udaipur → local panels → the evidence → method → sources. See [DESIGN.md](DESIGN.md) for the visual rules.
 
 ## Dashboards
 
@@ -18,6 +18,24 @@ Written for a reader in **Udaipur, Rajasthan**. The hub opens with *Udaipur & Ra
 | 8 | **Breathe** | What drives Delhi's bad-air days? | OpenAQ archive (US Embassy New Delhi PM2.5) |
 | 9 | **Monsoon to Plate** | Do weak monsoons push up food prices? | ERA5 rain (Open-Meteo), WFP prices (HDX), NOAA ONI |
 | 10 | **Anti-Incumbency Index** | Do Indian voters throw out sitting MPs? | TCPD Lok Dhaba (Lok Sabha 1962–2019) |
+| 11 | **Is Udaipur Getting Hotter?** | Which local climate claims survive a fair test? | ERA5 (Open-Meteo), checked against NOAA GHCN Udaipur stations |
+
+## Across dashboards
+
+Five pages test the site itself. Each was pre-registered in [research/PREREGISTRATION.md](research/PREREGISTRATION.md) before its data
+were analysed; results and failures are summarised in [research/RESULTS.md](research/RESULTS.md).
+
+| Page | What it asks |
+|---|---|
+| **Connections** | Tests that join two datasets: monsoon × elections, stubble-season wind × Delhi smog, IPL results × fans' Wikipedia reading, earthquakes × how fast attention fades |
+| **The Hot Hand Atlas** | The same streak test and luck share in cricket, music charts, the monsoon and earthquakes, with negative and positive controls |
+| **Robustness & Time Machine** | Each verdict re-run hundreds of reasonable ways (specification curves), plus "when did it become true?" timelines |
+| **Forecast Ledger** | Predictions written down before the data exist (`forecasts/ledger.json`, append-only), backtested and scored automatically |
+| **Myth Matrix** | Do the beliefs people talk about most hold up more often? |
+
+Reader features: every claim has its own page (`claim.html?id=…`) with a "shuffle the universe" replay of the test against chance where
+the test supports one, its robustness and timeline, and a 1080×1080 share card in English or Hindi. `quiz.html` asks readers to guess
+before they see the verdict and scores them with the Brier score (stored only in their browser).
 
 ## The Udaipur layer
 
@@ -33,6 +51,8 @@ Written for a reader in **Udaipur, Rajasthan**. The hub opens with *Udaipur & Ra
 | Breathe | Udaipur vs Delhi air (CAMS model, checked against Delhi's real monitor), Udaipur's month profile, 4-day Udaipur forecast |
 | Monsoon to Plate | Udaipur's June–September rain since 1950, El Niño and Udaipur, Rajasthan rain vs Rajasthan market prices, latest Rajasthan prices |
 | Anti-Incumbency Index | Rajasthan vs the rest of India, Rajasthan election by election, Udaipur's seat since 1962 |
+| Is Udaipur Getting Hotter? | The whole page is local: summers, nights, winters, the first 40 °C day, monsoon spread, downpours, humid heat |
+| Forecast Ledger | Udaipur's next monsoon and next tourist season, on the record |
 
 ## Run it
 
@@ -48,11 +68,17 @@ Open http://localhost:8778. Downloads are cached in `data/` (not committed). A f
 .venv/bin/python -m pytest -q tests
 ```
 
+`.github/workflows/refresh.yml` re-runs everything every Monday (08:00 in Udaipur): it downloads what is out of date, scores forecasts whose
+outcome has arrived, logs any verdict that changed to `history/auto_changes.json` (shown on *What changed*), commits the new numbers and
+publishes. Scheduled workflows run only on the repository's default branch.
+
 ## Layout
 
 ```
-shared/     sources.py (cached downloads, freshness log), stats.py (tests vs chance), page.py (panels, claims, verdicts, writers)
-projects/   one package per dashboard; build() returns its page spec; history.py records findings that changed
+shared/     sources.py (cached downloads), stats.py (tests vs chance), page.py (panels, claims, writers), multiverse.py, forecast.py
+projects/   one package per page; build() returns its page spec (cross pages take build(ctx) with every claim); history.py records findings that changed
+research/   PREREGISTRATION.md (hypotheses written before the analysis, plus deviations) and RESULTS.md
+forecasts/  ledger.json: every forecast, the date it was made, and its outcome once known (append-only)
 site/       static site: index (findings hub), dashboard.html?id=…, claims, now, glossary, changes; assets/; data/*.js from run.py
 tests/      unit tests for shared stats and key project logic
 ```

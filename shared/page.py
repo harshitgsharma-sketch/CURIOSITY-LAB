@@ -201,15 +201,31 @@ def survives(p, adj):
     return "survives correction for multiple tests" if adj < 0.05 else "does not survive correction for multiple tests"
 
 
-def claim(cid, claim_text, takeaway, evidence, verdict, panel=None, segment=None, metric=None, tags=()):
+def claim(cid, claim_text, takeaway, evidence, verdict, panel=None, segment=None, metric=None, tags=(), null=None):
     """One tested (or untestable) claim.
 
     panel:  title of the chart that settles it (the claims index links straight to it).
     metric: {"kind": "p", "value", "adj"} | {"kind": "share", "value", "lo", "hi"} |
             {"kind": "corr", "value", "lo", "hi"} | {"kind": "auroc", "value"} — drives the evidence meter.
+    null:   optional chance world for the 'shuffle the universe' replay, from null_world() or coin_world().
     """
-    return {"id": cid, "claim": claim_text, "takeaway": takeaway, "evidence": evidence, "verdict": verdict,
-            "panel": panel, "segment": segment, "metric": metric, "tags": list(tags)}
+    c = {"id": cid, "claim": claim_text, "takeaway": takeaway, "evidence": evidence, "verdict": verdict,
+         "panel": panel, "segment": segment, "metric": metric, "tags": list(tags)}
+    if null:
+        c["null"] = null
+    return c
+
+
+def null_world(null, obs, side, label, unit=""):
+    """A permutation/simulation null for the browser replay: 200 quantiles, the observed value, which tail
+    counts as 'at least as extreme' ('greater' | 'less' | 'two'), and plain words for the statistic."""
+    from .stats import null_quantiles
+    return {"kind": "sample", "q": null_quantiles(null), "obs": float(obs), "side": side, "label": label, "unit": unit}
+
+
+def coin_world(k, n, p0, side, label):
+    """A binomial null the browser simulates live: n trials at base rate p0; the observed count is k."""
+    return {"kind": "binomial", "k": int(k), "n": int(n), "p0": float(p0), "side": side, "label": label}
 
 
 def now_item(label, value, note, trust, segment=None, tone=None, place=None):
@@ -251,12 +267,12 @@ def write_project(spec: dict):
     (OUT_DIR / f"{spec['id']}.js").write_text("window.PROJECT = " + json.dumps(_clean(spec), separators=(",", ":")) + ";\n")
 
 
-def write_hub(cards, generated, claims=(), now=(), history=(), planned=()):
+def write_hub(cards, generated, claims=(), now=(), history=(), planned=(), annotations=None):
     """Site-wide index loaded on every page: dashboard cards, every claim, current readings,
     the findings history and the planned dashboards."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     data = {"generated": generated, "projects": list(cards), "claims": list(claims), "now": list(now),
-            "history": list(history), "planned": list(planned)}
+            "history": list(history), "planned": list(planned), "annotations": annotations or {}}
     (OUT_DIR / "hub.js").write_text("window.HUB = " + json.dumps(_clean(data), separators=(",", ":")) + ";\n")
 
 

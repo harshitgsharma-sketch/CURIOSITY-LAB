@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Curiosity Lab</title>
 <meta name="description" content="Popular claims tested honestly against chance with free public data.">
-<link rel="stylesheet" href="assets/site.css?v=5">
+<link rel="stylesheet" href="assets/site.css?v=6">
 <style>
   .hero { margin: 8px 0 22px; max-width: 760px; }
   .hero h1 { font-size: clamp(30px, 4vw, 42px); }
@@ -51,15 +51,17 @@
       <div class="tally" id="tally"></div>
       <nav class="quick" aria-label="Shortcuts"><a href="claims.html">Search and filter all claims</a><a href="now.html">All latest readings</a><a href="glossary.html">How we test, in plain words</a></nav>
       <div id="groups"></div>
-      <div class="group-head"><h2>The ten dashboards</h2><span class="c" id="dc"></span></div>
+      <div class="group-head"><h2 id="dh">The dashboards</h2><span class="c" id="dc"></span></div>
       <div class="dash-cards" id="dash"></div>
+      <div class="group-head" id="xh" hidden><h2>Across dashboards: checking our own work</h2><span class="c">Tests that join datasets, re-run every verdict hundreds of ways, and score predictions made in advance.</span></div>
+      <div class="dash-cards" id="xdash"></div>
       <footer id="foot"></footer>
     </div>
   </div>
 </div>
-<script src="assets/glossary.js?v=5"></script>
-<script src="assets/render.js?v=5"></script>
-<script src="data/hub.js?v=202611280854" onerror="void 0"></script>
+<script src="assets/glossary.js?v=6"></script>
+<script src="assets/render.js?v=6"></script>
+<script src="data/hub.js?v=202612140326" onerror="void 0"></script>
 <script>
 shell("home");
 const H = window.HUB || { projects: [], claims: [], planned: [], now: [], history: [] };
@@ -70,8 +72,11 @@ const INTRO = {
   "descriptive": "The data can't settle these (too few cases, or the needed information isn't recorded).",
 };
 const LIMIT = { "supported": 99, "mixed": 99, "not supported": 8, "descriptive": 5 };
-const by = v => H.claims.filter(c => c.verdict === v);
-const n = H.claims.length;
+// Claims about the world. 'meta' claims test this site's own methods (robustness, forecasts) and live on those pages.
+const isMeta = c => (c.tags || []).includes("meta");
+const WORLD = H.claims.filter(c => !isMeta(c));
+const by = v => WORLD.filter(c => c.verdict === v);
+const n = WORLD.length;
 const isLocal = c => (c.tags || []).some(t => t === "udaipur" || t === "rajasthan");
 document.getElementById("lead").innerHTML = n
   ? `${n} popular claims — about cricket, the monsoon, smog, earthquakes, elections and more — tested against what chance alone would produce, using free public data and read from Udaipur. ` +
@@ -84,13 +89,13 @@ if (local.length) {
   document.getElementById("today-grid").innerHTML = local.map(x => `<a href="${x.href}">
     <span class="l">${esc(x.label)}</span><span class="v">${esc(x.value)}</span><span class="nt">${esc(x.note)}</span><span class="src">${esc(x.project_title)} →</span></a>`).join("");
 }
-const lc = H.claims.filter(isLocal).sort((a, b) => VERDICT_ORDER.indexOf(a.verdict) - VERDICT_ORDER.indexOf(b.verdict));
+const lc = WORLD.filter(isLocal).sort((a, b) => VERDICT_ORDER.indexOf(a.verdict) - VERDICT_ORDER.indexOf(b.verdict));
 if (lc.length) {
   document.getElementById("local-head").hidden = false;
   document.getElementById("local-c").textContent = `${lc.length} claims tested on local data`;
   document.getElementById("local-claims").innerHTML = lc.map(c => claimRow(c)).join("");
 }
-document.getElementById("all-c").textContent = n ? `${n} claims across ${H.projects.length} dashboards` : "";
+document.getElementById("all-c").textContent = n ? `${n} claims across ${H.projects.length} pages` : "";
 document.getElementById("tally").innerHTML = n ? VERDICT_ORDER.map(v =>
   `<a class="${vcls(v)}" href="#g-${slug(v)}"><b>${by(v).length}</b><span>${VERDICT[v]}</span></a>`).join("") : "";
 document.getElementById("groups").innerHTML = VERDICT_ORDER.map(v => {
@@ -105,13 +110,18 @@ document.querySelectorAll(".more-btn").forEach(b => b.onclick = () => {
   document.querySelectorAll(`[data-more="${b.dataset.g}"]`).forEach(e => e.hidden = false); b.remove();
 });
 document.getElementById("dc").textContent = "Each opens with the question, what we found, and what it means in Udaipur";
-document.getElementById("dash").innerHTML = H.projects.map(a => `
+const NUMW = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const dashes = H.projects.filter(a => a.kind !== "cross"), cross = H.projects.filter(a => a.kind === "cross");
+document.getElementById("dh").textContent = `The ${NUMW[dashes.length] || dashes.length} dashboards`;
+const card = a => `
   <a class="${vcls(a.status)}" href="${a.href}"><span class="top"><b>${a.num}. ${esc(a.title)}</b>${vpill(a.status)}</span>
     <span class="sub">${esc(a.question || "")}</span>
     ${a.local_line ? `<span class="local-line">${esc(a.local_line)}</span>` : ""}
     <span>${glossify(a.takeaway || "", true)}</span>
-    <span class="sub">${a.n_claims || 0} claims tested</span></a>`).join("") +
+    <span class="sub">${a.n_claims || 0} claims tested</span></a>`;
+document.getElementById("dash").innerHTML = dashes.map(card).join("") +
   (H.planned || []).map(p => `<div class="planned"><span class="top"><b>${esc(p.title)}</b><span class="badge">planned</span></span><span>${esc(p.blurb)}</span></div>`).join("");
+if (cross.length) { document.getElementById("xh").hidden = false; document.getElementById("xdash").innerHTML = cross.map(card).join(""); }
 document.getElementById("foot").innerHTML = H.generated
   ? `Built ${esc(H.generated)}. <a href="changes.html">What changed & data dates</a>. Every number comes from free public data; headlines are generated from the numbers.`
   : "";

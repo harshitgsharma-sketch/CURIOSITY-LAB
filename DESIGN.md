@@ -37,3 +37,15 @@ Light and dark are both composed explicitly (`prefers-color-scheme` plus `[data-
 - Phones: a sticky top bar with the menu, on-page contents folded into "On this page", and dropdowns instead of rows of more than five buttons. Touch targets are at least 36–44px.
 - Selection, focus rings, caret and scrollbars are themed from the palette.
 - Data files are versioned per build (`data/hub.js?v=…`) so readers never see stale numbers.
+
+## Claim pages, replay, quiz and share cards
+
+- **Shuffle the universe** (claim page): chance worlds are `--muted` dots; worlds at least as striking as reality are `--accent-2`; the
+  real result is an `--ink` line. No verdict colours, because a single draw is not a verdict. With `prefers-reduced-motion` the 1,000 worlds
+  appear at once instead of streaming in.
+- **Share cards** are 1080×1080 PNGs drawn on a canvas with a fixed light palette, so they look the same wherever they are posted. The verdict
+  word is the only coloured element. Hindi uses system Devanagari fonts (Noto Sans Devanagari, Kohinoor Devanagari, Mangal).
+- **Quiz:** three equal buttons (one row of three on wide screens, stacked on phones), a confidence slider, and the verdict revealed
+  only after the guess is locked in. Answers stay in `localStorage`.
+- **Cross pages** sit in their own sidebar group, "Across dashboards", and in their own section on the hub; their meta claims (about the
+  site's methods) are left out of the hub's claim counts.

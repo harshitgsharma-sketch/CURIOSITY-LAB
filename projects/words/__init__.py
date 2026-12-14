@@ -24,6 +24,11 @@ LOCAL = ["rajasthan", "rajputana", "udaipur", "mewar", "jaipur", "monsoon"]
 WARS = {"First World War": (1914, 1918), "Second World War": (1939, 1945)}
 
 
+def _norm(ngram):
+    """Ngram returns 'anti - incumbency' and "year 's"; key results by the phrase as written."""
+    return ngram.lower().replace(" - ", "-").replace(" 's", "'s").replace(" ' s", "'s")
+
+
 def ngrams(words):
     out = {}
     for i in range(0, len(words), 10):
@@ -33,11 +38,11 @@ def ngrams(words):
         data = json.loads(S.get(url, f"ngram_{'_'.join(w.replace(' ', '+') for w in batch)}.json", max_age=90 * S.DAY, pause=1.0))
         for item in data:
             if item["type"] == "CASE_INSENSITIVE":
-                out[item["ngram"].replace(" (All)", "").lower()] = pd.Series(item["timeseries"], index=range(START, START + len(item["timeseries"])))
+                out[_norm(item["ngram"].replace(" (All)", ""))] = pd.Series(item["timeseries"], index=range(START, START + len(item["timeseries"])))
         for w in batch:   # words with only one spelling come back as plain NGRAM
             if w not in out:
                 for item in data:
-                    if item["ngram"].lower() == w and item["type"] == "NGRAM":
+                    if _norm(item["ngram"]) == w and item["type"] == "NGRAM":
                         out[w] = pd.Series(item["timeseries"], index=range(START, START + len(item["timeseries"])))
     S.log("Google Books Ngram (English)", END)
     return pd.DataFrame(out)

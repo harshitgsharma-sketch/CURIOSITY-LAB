@@ -146,3 +146,25 @@ Before → after numbers for every change that moved a finding are on the site's
 | 4 | Ticket denial is itself selective (parties drop MPs likely to lose); a close-election regression-discontinuity design would remove that bias | Medium | ⏳ |
 | 5 | Constituency names changed with the 2008 delimitation; use TCPD's constituency IDs for seat matching | Medium | ⏳ |
 | 6 | State assemblies (MLAs) — where anti-incumbency is usually claimed — and the 2024 election need Lok Dhaba's download service | Medium | ⛔ |
+
+## Dashboard 11 · Is Udaipur Getting Hotter? (ERA5, NOAA GHCN)
+
+- **Reanalysis, not a thermometer.** ERA5 is a model reconstruction on a ~30 km grid. It is checked against the Dabok airport station:
+  daily highs correlate 0.97 with a −1.4 °C bias, and the two agree on the direction of the summer trend over their overlap. A
+  pre-registered cap limits any temperature verdict to "Partly holds" if the station trend disagrees in sign.
+- **Rain is smoothed.** ERA5 gives about 81% of the city gauge's monsoon total and far fewer 64.5 mm days, so the heavy-rain claim tests
+  the *trend* in ERA5's own heavy days, not their count.
+- **Lake levels can't be tested.** No scriptable open series exists for Pichola or Fateh Sagar.
+
+## Across dashboards (Connections, Hot Hand Atlas, Robustness, Forecast Ledger, Myth Matrix)
+
+- **Pre-registered.** Hypotheses, effect bars and pass rules are in `research/PREREGISTRATION.md`; every change made after seeing data is
+  logged there under *Deviations*. Results, including failures, are in `research/RESULTS.md`.
+- **Atlas control failed.** Declustered earthquakes still show streaks, so all streak verdicts are withheld (Can't be tested). The test is
+  calibrated on synthetic streak-free data; the likely fault is residual aftershock clustering in the control.
+- **Robustness covers 22 claims, not all.** Claims chosen for coverage across dashboards and verdicts; five 'Partly holds' claims were
+  added before their results were seen (logged deviation). Only 5 'Partly holds' claims leaves H4.2 underpowered.
+- **Myth Matrix measures talk, not belief.** One phrase and one Wikipedia article per claim, fixed in advance. Following redirects mapped
+  "Anti-defection law" to the broader "Parliamentary system"; dropping it leaves the conclusion unchanged.
+- **Forecasts.** Ranges come from simple, stated methods so that they can be audited; the backtests show where they fall short (Udaipur
+  rain ranges too narrow; satellite trend worse than persistence).

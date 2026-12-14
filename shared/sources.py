@@ -57,7 +57,8 @@ def get(url: str, name: str, max_age: float = 7 * DAY, timeout: int = 120, retri
             err = e
             if e.code == 404:
                 break
-            time.sleep(2 * (attempt + 1))
+            # 429 = rate limit (Open-Meteo counts per minute): wait the minute out instead of hammering.
+            time.sleep(65 if e.code == 429 else 2 * (attempt + 1))
         except Exception as e:
             err = e
             time.sleep(2 * (attempt + 1))

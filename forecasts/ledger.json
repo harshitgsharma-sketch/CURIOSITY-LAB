@@ -1,0 +1,93 @@
+[
+ {
+  "target": "ipl-toss",
+  "name": "IPL: share of matches won by the toss winner",
+  "period": 2027,
+  "made_on": "2026-12-14",
+  "data_to": "2026",
+  "method": "50% ± coin-flip spread for a season of the last season's length",
+  "point": 0.5,
+  "lo": 0.425003,
+  "hi": 0.574997,
+  "resolves_after": "2027-06-15",
+  "outcome": null
+ },
+ {
+  "target": "ipl-chase",
+  "name": "IPL: share of games won by the chasing side",
+  "period": 2027,
+  "made_on": "2026-12-14",
+  "data_to": "2026",
+  "method": "average of the last 5 seasons ± season-to-season spread",
+  "point": 0.519406,
+  "lo": 0.426064,
+  "hi": 0.612749,
+  "resolves_after": "2027-06-15",
+  "outcome": null
+ },
+ {
+  "target": "quakes-m6",
+  "name": "Independent M6+ earthquakes worldwide in a year",
+  "period": 2027,
+  "made_on": "2026-12-14",
+  "data_to": "2025",
+  "method": "negative binomial fitted to the last 30 years (allows for clustered years)",
+  "point": 106.533333,
+  "lo": 92.0,
+  "hi": 121.0,
+  "resolves_after": "2028-01-15",
+  "outcome": null
+ },
+ {
+  "target": "udaipur-rain",
+  "name": "Udaipur June–September rain (mm)",
+  "period": 2027,
+  "made_on": "2026-12-14",
+  "data_to": "2026",
+  "method": "middle 80% of the last 30 monsoons",
+  "point": 632.95,
+  "lo": 355.85,
+  "hi": 836.08,
+  "resolves_after": "2027-10-15",
+  "outcome": null
+ },
+ {
+  "target": "satellites",
+  "name": "New satellites (payloads) launched in a year",
+  "period": 2027,
+  "made_on": "2026-12-14",
+  "data_to": "2025",
+  "method": "exponential trend over the last 5 years ± its own past errors",
+  "point": 6092.769404,
+  "lo": 3163.047733,
+  "hi": 11736.098266,
+  "resolves_after": "2028-02-01",
+  "outcome": null
+ },
+ {
+  "target": "udaipur-interest",
+  "name": "Wikipedia interest in Udaipur: tourist season (Oct–Mar) vs the rest of the year",
+  "period": 2027,
+  "made_on": "2026-12-14",
+  "data_to": "2025",
+  "method": "average of the last 4 years ± year-to-year spread",
+  "point": 1.050796,
+  "lo": 0.9075,
+  "hi": 1.194092,
+  "resolves_after": "2028-04-10",
+  "outcome": null
+ },
+ {
+  "target": "reelection",
+  "name": "Sitting MPs' re-election rate at a Lok Sabha election",
+  "period": 2029,
+  "made_on": "2026-12-14",
+  "data_to": "2019",
+  "method": "average of the last 4 elections ± election-to-election spread",
+  "point": 0.54744,
+  "lo": 0.430699,
+  "hi": 0.664182,
+  "resolves_after": "2029-06-15",
+  "outcome": null
+ }
+]

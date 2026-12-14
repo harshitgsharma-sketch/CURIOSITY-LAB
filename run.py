@@ -6,15 +6,51 @@ Usage:
   .venv/bin/python run.py --only cricket      # just some dashboards (the hub keeps the others' last results)
 """
 import importlib
+import inspect
+import json
 import sys
 import time
 import traceback
 from datetime import datetime, timezone
+from pathlib import Path
 
-from projects import BUILT, PLANNED
+from projects import BUILT, CROSS, PLANNED
 from shared import page, sources
 
-CARD_KEYS = ("id", "num", "title", "question", "status", "headline", "takeaway", "evidence")
+CARD_KEYS = ("id", "num", "title", "question", "status", "headline", "takeaway", "evidence", "kind")
+AUTO_HISTORY = page.OUT_DIR.parent.parent / "history" / "auto_changes.json"
+
+
+def _auto_history(prev_claims, claims, generated):
+    """Compare this build's verdicts with the previous build's and log every change (append-only file, committed),
+    so the 'What changed' page records shifts that come from new data, not only from code reviews."""
+    log = json.loads(AUTO_HISTORY.read_text()) if AUTO_HISTORY.exists() else []
+    before = {c["id"]: c for c in prev_claims}
+    date = generated[:10]
+    why = ("Automatic: new data arrived and the same test, re-run unchanged, gave a different verdict." if not _code_changed() else
+           "Automatic: logged in a build that also changed the analysis code, so the change may come from the method rather than new data. "
+           "See this date's commit for what changed.")
+    for c in claims:
+        b = before.get(c["id"])
+        if b and b.get("verdict") != c.get("verdict") and not any(h["claim_id"] == c["id"] and h["date"] == date for h in log):
+            log.append({"date": date, "claim_id": c["id"], "project": c["project"], "verdict": c["verdict"],
+                        "change": f"{c['claim']}: from '{page.VERDICT_WORD.get(b['verdict'], b['verdict'])}' to '{page.VERDICT_WORD.get(c['verdict'], c['verdict'])}'",
+                        "before": b.get("takeaway", ""), "after": c.get("takeaway", ""), "anchor": page.slug(c["panel"]) if c.get("panel") else "",
+                        "why": why, "auto": True})
+    AUTO_HISTORY.parent.mkdir(exist_ok=True)
+    AUTO_HISTORY.write_text(json.dumps(log, indent=1, ensure_ascii=False) + "\n")
+    return log
+
+
+def _code_changed():
+    """True when the analysis code differs from the last commit (then a verdict change may be a method change, not new data)."""
+    import subprocess
+    try:
+        out = subprocess.run(["git", "status", "--porcelain", "--", "projects", "shared"], cwd=Path(__file__).parent,
+                             capture_output=True, text=True, timeout=20).stdout
+        return bool(out.strip())
+    except Exception:
+        return True
 
 
 def _previous():
@@ -47,13 +83,16 @@ def _stamp_pages(generated):
 def main(argv):
     sources.REFRESH = "--refresh" in argv
     only = set(argv[argv.index("--only") + 1].split(",")) if "--only" in argv else None
-    unknown = (only or set()) - set(BUILT)
+    unknown = (only or set()) - set(BUILT) - set(CROSS)
     if unknown:
         sys.exit(f"Unknown dashboard(s): {', '.join(sorted(unknown))}. Built: {', '.join(BUILT)}")
     previous = _previous()
+    prev_hub = page.read_hub()
+    annotations = dict(prev_hub.get("annotations", {}))
+    rebuilt_cross = set()
 
     cards, claims, now, history = [], [], [], []
-    for num, pid in enumerate(BUILT, start=1):
+    for num, pid in enumerate(BUILT + CROSS, start=1):
         href = f"dashboard.html?id={pid}"
         history += [dict(h, project=pid) for h in _history(pid)]
         if only and pid not in only:
@@ -66,8 +105,15 @@ def main(argv):
         t0 = time.time()
         sources.LOG.clear()
         try:
-            spec = importlib.import_module(f"projects.{pid}").build()
+            mod = importlib.import_module(f"projects.{pid}")
+            spec = mod.build({"claims": claims}) if inspect.signature(mod.build).parameters else mod.build()
             spec.update(id=pid, num=num)
+            spec.setdefault("kind", "cross" if pid in CROSS else "dashboard")
+            if "annotations" in spec:
+                rebuilt_cross.add(pid)
+                annotations = {k: v for k, v in annotations.items() if v.get("_from") != pid}
+                for cid, ann in spec.pop("annotations").items():
+                    annotations.setdefault(cid, {"_from": pid}).update(ann)
             spec["datasets"] = [{"name": k, "end": v} for k, v in sorted(sources.LOG.items(), key=lambda kv: kv[1])]
             page.write_project(spec)
             card = {k: spec.get(k) for k in CARD_KEYS}
@@ -92,8 +138,15 @@ def main(argv):
         cards.append(card)
 
     generated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    for c in claims:
+        for k in ("robust", "timeline"):
+            c.pop(k, None)
+        ann = annotations.get(c["id"])
+        if ann:
+            c.update({k: v for k, v in ann.items() if not k.startswith("_")})
+    history += _auto_history(prev_hub.get("claims", []), claims, generated)
     page.write_hub(sorted(cards, key=lambda c: c["num"]), generated, claims, now,
-                   sorted(history, key=lambda h: h["date"], reverse=True), PLANNED)
+                   sorted(history, key=lambda h: h["date"], reverse=True), PLANNED, annotations)
     _stamp_pages(generated)
     print(f"{len(claims)} claims, {len(now)} current readings -> site/data/hub.js")
     print("serve: python3 -m http.server 8778 --directory site  ->  http://localhost:8778")

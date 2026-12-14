@@ -1,0 +1,71 @@
+# Weekly refresh: download whatever is out of date, re-run every test, score any forecast whose outcome has arrived,
+# commit the new numbers (site/data, history/, forecasts/), and publish.
+#
+# Verdict changes are logged automatically to history/auto_changes.json and shown on "What changed".
+# A push made with GITHUB_TOKEN does not trigger other workflows, so this job deploys the site itself.
+name: Weekly refresh
+
+on:
+  schedule:
+    - cron: "30 2 * * 1"          # Mondays 02:30 UTC (08:00 in Udaipur)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+          cache: pip
+
+      - run: pip install -r requirements-dev.txt
+
+      # Downloads are cached between runs; each source re-downloads only when older than its own max age.
+      - id: week
+        run: echo "key=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: data
+          key: data-${{ steps.week.outputs.key }}
+          restore-keys: data-
+
+      - name: Tests
+        run: python -m pytest -q
+
+      - name: Build every dashboard
+        run: python run.py
+
+      - name: Commit new numbers
+        run: |
+          git config user.name "curiosity-lab-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data site/*.html history forecasts
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "Weekly refresh $(date -u +%Y-%m-%d)"
+            git push
+          fi
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

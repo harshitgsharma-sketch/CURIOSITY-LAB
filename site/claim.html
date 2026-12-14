@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claim · Curiosity Lab</title>
+<link rel="stylesheet" href="assets/site.css?v=6">
+<style>
+  .cl-head .vpill { font-size: 15px; }
+  .cl-take { font-size: 19px; line-height: 1.45; margin: 12px 0 6px; max-width: 64ch; }
+  .cl-ev { color: var(--muted); font-size: 15px; max-width: 75ch; margin: 0 0 14px; }
+  .cl-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); margin-top: 18px; }
+  .replay canvas { width: 100%; height: 240px; display: block; }
+  .replay .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .btn { min-height: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
+  .btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .btn:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .count { font-variant-numeric: tabular-nums; color: var(--ink); font-size: 15px; }
+  .share-prev { width: 100%; max-width: 420px; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 10px; display: block; }
+  .kv { display: flex; gap: 6px 18px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
+  .kv b { color: var(--ink); font-weight: 650; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="side" id="side" aria-label="Site"></nav>
+  <div class="main">
+    <button class="menu-btn" type="button" aria-label="Open menu"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Menu</button>
+    <div class="wrap">
+      <div class="crumbs" id="crumbs"><a href="claims.html">All claims</a></div>
+      <header class="cl-head">
+        <h1 id="title">Loading…</h1>
+        <div id="pill"></div>
+      </header>
+      <p class="cl-take" id="take"></p>
+      <p class="cl-ev" id="ev"></p>
+      <a class="btn" id="chart-link" href="#">See the chart that settles it →</a>
+      <div class="cl-grid" id="grid"></div>
+      <footer>Verdicts: <b>Holds up</b> = beats chance after correcting for multiple tests; <b>Partly holds</b> = a small or uncorrected effect;
+        <b>Doesn't hold</b> = indistinguishable from chance; <b>Can't be tested</b> = too few cases. See the <a href="glossary.html">glossary</a>.</footer>
+    </div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.3/plotly.min.js"></script>
+<script src="assets/glossary.js?v=6"></script>
+<script src="assets/render.js?v=6"></script>
+<script src="assets/hi.js?v=6"></script>
+<script src="data/hub.js?v=202612140326"></script>
+<script>
+shell("claims");
+const H = window.HUB || { claims: [], projects: [] };
+const cid = (new URLSearchParams(location.search).get("id") || "").replace(/[^a-z0-9_-]/g, "");
+const C = H.claims.find(c => c.id === cid);
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+if (!C) {
+  $("title").textContent = "Claim not found";
+  $("take").innerHTML = `Pick one from <a href="claims.html">all claims</a>.`;
+  $("chart-link").hidden = true;
+} else {
+  document.title = `${C.claim} · Curiosity Lab`;
+  $("title").textContent = C.claim;
+  $("pill").innerHTML = vpill(C.verdict) + " " + meter(C.metric, C.verdict);
+  $("take").innerHTML = glossify(C.takeaway);
+  $("ev").innerHTML = glossify(C.evidence) + ` <span class="sub">From <a href="${C.href.split("#")[0]}">${esc(C.project_title)}</a>.</span>`;
+  $("chart-link").href = C.href;
+  $("crumbs").innerHTML = `<a href="claims.html">All claims</a> · <a href="${C.href.split("#")[0]}">${esc(C.project_title)}</a>`;
+  if (C.null) replayCard(C);
+  if (C.robust) robustCard(C);
+  if (C.timeline) timelineCard(C);
+  shareCard(C);
+}
+
+function card(title, help) {
+  const s = document.createElement("section");
+  s.className = "card";
+  s.innerHTML = `<h2>${esc(title)}</h2>${help ? `<p class="help">${glossify(help)}</p>` : ""}`;
+  $("grid").appendChild(s);
+  return s;
+}
+
+// ------------------------------------------------------------ shuffle the universe
+// Draw worlds where the claim is false (the test's own null distribution), one dot each, and count how many
+// produce a result at least as striking as the real one. That share is the p-value.
+function replayCard(c) {
+  const N = c.null;
+  const s = card("Shuffle the universe",
+    `Each dot is a world where the claim is false: the data reshuffled so that any pattern is pure chance. ` +
+    `The line is what really happened. If real data were no different from chance, the line would sit among the dots.`);
+  s.classList.add("replay");
+  s.insertAdjacentHTML("beforeend", `<canvas id="cv" role="img" aria-label="Dot plot of chance worlds against the real result"></canvas>
+    <div class="row"><button class="btn primary" id="go" type="button">Run 1,000 chance worlds</button><button class="btn" id="one" type="button">One more</button>
+    <span class="count" id="cnt" aria-live="polite"></span></div>
+    <p class="help">Statistic: ${esc(N.label)}${N.unit ? " (" + esc(N.unit) + ")" : ""}. Real result: <b>${fmtNum(N.kind === "binomial" ? N.k : N.obs)}</b>.</p>`);
+  const cv = s.querySelector("#cv"), ctx = cv.getContext("2d");
+  const draws = [];
+  // Sampling from the stored quantiles (inverse-CDF with linear interpolation) or from the binomial.
+  const center = N.kind === "binomial" ? N.n * N.p0 : N.q[Math.floor(N.q.length / 2)];
+  const obs = N.kind === "binomial" ? N.k : N.obs;
+  function sample() {
+    if (N.kind === "binomial") {
+      if (N.n > 3000) { const sd = Math.sqrt(N.n * N.p0 * (1 - N.p0)); return Math.round(center + sd * gauss()); }
+      let k = 0; for (let i = 0; i < N.n; i++) if (Math.random() < N.p0) k++; return k;
+    }
+    const u = Math.random() * (N.q.length - 1), i = Math.floor(u), f = u - i;
+    return N.q[i] + f * ((N.q[i + 1] ?? N.q[i]) - N.q[i]);
+  }
+  const extreme = x => N.side === "greater" ? x >= obs - 1e-12 : N.side === "less" ? x <= obs + 1e-12 : Math.abs(x - center) >= Math.abs(obs - center) - 1e-12;
+  const lo0 = N.kind === "binomial" ? center - 4 * Math.sqrt(N.n * N.p0 * (1 - N.p0)) : N.q[0];
+  const hi0 = N.kind === "binomial" ? center + 4 * Math.sqrt(N.n * N.p0 * (1 - N.p0)) : N.q[N.q.length - 1];
+  const lo = Math.min(lo0, obs), hi = Math.max(hi0, obs), pad = (hi - lo) * 0.06 || 1;
+  const X0 = lo - pad, X1 = hi + pad, BINS = 60;
+  function draw() {
+    const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, Hh = cv.clientHeight;
+    cv.width = W * dpr; cv.height = Hh * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, Hh);
+    const px = x => 8 + (x - X0) / (X1 - X0) * (W - 16);
+    const base = Hh - 26;
+    const counts = new Array(BINS).fill(0), ext = new Array(BINS).fill(0);
+    for (const d of draws) { const b = Math.max(0, Math.min(BINS - 1, Math.floor((d - X0) / (X1 - X0) * BINS))); counts[b]++; if (extreme(d)) ext[b]++; }
+    const maxc = Math.max(10, ...counts), bw = (W - 16) / BINS, r = Math.max(1.4, Math.min(bw / 2.4, (base - 10) / maxc / 2.2));
+    for (let b = 0; b < BINS; b++) for (let j = 0; j < counts[b]; j++) {
+      ctx.fillStyle = j < ext[b] ? css("--accent-2") : css("--muted");
+      ctx.globalAlpha = j < ext[b] ? 0.95 : 0.55;
+      ctx.beginPath(); ctx.arc(8 + (b + 0.5) * bw, base - r - j * r * 2.1, r, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = css("--line"); ctx.beginPath(); ctx.moveTo(8, base + 1); ctx.lineTo(W - 8, base + 1); ctx.stroke();
+    ctx.strokeStyle = css("--ink"); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px(obs), 6); ctx.lineTo(px(obs), base + 4); ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = css("--ink"); ctx.font = "13px -apple-system, Segoe UI, sans-serif";
+    const lab = "What really happened", tw = ctx.measureText(lab).width;
+    ctx.fillText(lab, Math.min(Math.max(px(obs) - tw / 2, 4), W - tw - 4), base + 20);
+    const k = draws.filter(extreme).length;
+    $("cnt").textContent = draws.length ? `${k.toLocaleString()} of ${draws.length.toLocaleString()} chance worlds were at least as striking as reality (${(100 * k / draws.length).toFixed(k && k < draws.length / 100 ? 2 : 1)}%).` : "";
+  }
+  let running = false;
+  s.querySelector("#go").onclick = () => {
+    if (running) return; running = true;
+    const target = draws.length + 1000;
+    const step = () => {
+      const m = reduced ? 1000 : 25;
+      for (let i = 0; i < m && draws.length < target; i++) draws.push(sample());
+      draw();
+      if (draws.length < target) requestAnimationFrame(step); else running = false;
+    };
+    step();
+  };
+  s.querySelector("#one").onclick = () => { draws.push(sample()); draw(); };
+  new ResizeObserver(draw).observe(cv);
+  draw();
+}
+function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function fmtNum(x) { return Math.abs(x) >= 100 ? Math.round(x).toLocaleString() : (+x).toFixed(Math.abs(x) < 1 ? 3 : 2); }
+
+// ------------------------------------------------------------ robustness
+function robustCard(c) {
+  const r = c.robust;
+  const s = card("Does the verdict survive other reasonable choices?",
+    `We re-ran this test ${r.n_specs} ways, changing choices a careful analyst could make differently (time window, thresholds, what counts as a case).`);
+  s.insertAdjacentHTML("beforeend", `<div class="kv"><span><b>${Math.round(r.agree * 100)}%</b> of versions agree with the published verdict</span>
+    <span>Rating: <b>${esc(r.label)}</b></span>${r.headline_pct != null ? `<span>The published effect is larger than in <b>${Math.round(r.headline_pct * 100)}%</b> of versions (about half means our choice wasn't cherry-picked)</span>` : ""}</div>
+    <p class="help"><a href="dashboard.html?id=robustness#${slug("Every version of: " + c.claim)}">See every version on the robustness page →</a></p>`);
+}
+
+// ------------------------------------------------------------ time machine
+function timelineCard(c) {
+  const t = c.timeline, rows = t.expanding || [];
+  if (!rows.length) return;
+  const s = card("When did it become true?",
+    `The same test re-run with only the data available up to each year. The shaded years are where the test, run then, would have passed.`);
+  const div = document.createElement("div"); div.className = "chart"; div.style.height = "260px"; s.appendChild(div);
+  const x = rows.map(r => r[0]), y = rows.map(r => r[1]), sig = rows.filter(r => r[2] < 0.05).map(r => r[0]);
+  const tr = [{ type: "scatter", mode: "lines+markers", x, y, name: "Effect with data to that year", line: { color: css("--accent"), width: 2 }, marker: { size: 5 } }];
+  if (t.rolling && t.rolling.length) tr.push({ type: "scatter", mode: "lines", x: t.rolling.map(r => r[0]), y: t.rolling.map(r => r[1]), name: "Effect in a moving window", line: { color: css("--muted"), dash: "dot" } });
+  const shapes = sig.map(yr => ({ type: "rect", xref: "x", yref: "paper", x0: yr - 0.5, x1: yr + 0.5, y0: 0, y1: 1, fillcolor: css("--accent") + "22", line: { width: 0 } }));
+  shapes.push({ type: "line", xref: "paper", x0: 0, x1: 1, y0: 0, y1: 0, line: { color: css("--muted"), width: 1, dash: "dot" } });
+  Plotly.newPlot(div, tr, mergeLayout(baseLayout(), { shapes, xaxis: { title: "" }, yaxis: { title: "" } }), { displayModeBar: false, responsive: true });
+}
+
+// ------------------------------------------------------------ share card (1080 × 1080)
+function shareCard(c) {
+  const s = card("Share this finding", "A square image for WhatsApp or Instagram, in English or Hindi.");
+  s.insertAdjacentHTML("beforeend", `<div class="row" style="margin:6px 0 12px"><span class="seg" role="group" aria-label="Language">
+      <button type="button" data-l="en" aria-pressed="true">English</button><button type="button" data-l="hi" aria-pressed="false" lang="hi">हिंदी</button></span></div>
+    <canvas class="share-prev" id="sc" width="1080" height="1080" role="img" aria-label="Share card preview"></canvas>
+    <div class="row" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="sh" type="button">Share</button><button class="btn" id="dl" type="button">Download image</button></div>`);
+  let lang = "en";
+  const cv = s.querySelector("#sc");
+  s.querySelectorAll("[data-l]").forEach(b => b.onclick = () => {
+    lang = b.dataset.l; s.querySelectorAll("[data-l]").forEach(x => x.setAttribute("aria-pressed", x === b)); paint();
+  });
+  function paint() { drawShare(cv, c, lang); }
+  paint();
+  if (document.fonts) document.fonts.ready.then(paint);
+  const blob = () => new Promise(r => cv.toBlob(r, "image/png"));
+  const fname = `curiosity-lab-${c.id}-${lang}.png`;
+  s.querySelector("#dl").onclick = async () => {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(await blob()); a.download = fname; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  const sh = s.querySelector("#sh");
+  sh.onclick = async () => {
+    const file = new File([await blob()], fname, { type: "image/png" });
+    const data = { files: [file], title: c.claim, text: `${c.claim}: ${VERDICT[c.verdict]}. ${location.href}` };
+    if (navigator.canShare && navigator.canShare(data)) { try { await navigator.share(data); } catch (e) {} }
+    else if (navigator.share) { try { await navigator.share({ title: c.claim, text: data.text, url: location.href }); } catch (e) {} }
+    else { try { await navigator.clipboard.writeText(location.href); sh.textContent = "Link copied"; setTimeout(() => sh.textContent = "Share", 1500); } catch (e) {} }
+  };
+}
+
+function wrap(ctx, text, maxW) {
+  const words = text.split(/\s+/), lines = []; let cur = "";
+  for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function drawShare(cv, c, lang) {
+  const ctx = cv.getContext("2d"), W = 1080, P = 88;
+  // Fixed light palette so the image looks the same wherever it is posted.
+  const COL = { bg: "#f5f4ef", ink: "#1c1d1f", muted: "#5f6166", line: "#e2e0d8", "supported": "#2a7a4b", "mixed": "#9a6c06", "not supported": "#b0362c", "descriptive": "#5f6166" };
+  const hi = lang === "hi" && window.HI;
+  const sans = hi ? `"Noto Sans Devanagari", "Kohinoor Devanagari", "Mangal", sans-serif` : `-apple-system, "Segoe UI", Inter, sans-serif`;
+  ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, W, W);
+  ctx.fillStyle = COL.muted; ctx.font = `500 34px ${sans}`;
+  ctx.fillText(hi ? HI.ui.tested : "We tested a popular claim", P, P + 30);
+  const title = hi && HI.claims[c.id] ? HI.claims[c.id] : c.claim;
+  let size = 76; ctx.font = `700 ${size}px ${sans}`;
+  let lines = wrap(ctx, title, W - 2 * P);
+  while (lines.length > 5 && size > 48) { size -= 6; ctx.font = `700 ${size}px ${sans}`; lines = wrap(ctx, title, W - 2 * P); }
+  ctx.fillStyle = COL.ink;
+  let y = P + 140;
+  for (const l of lines) { ctx.fillText(l, P, y); y += size * 1.22; }
+  y += 40;
+  const vcol = COL[c.verdict] || COL.muted;
+  const vword = hi ? HI.verdict[c.verdict] : VERDICT[c.verdict];
+  ctx.font = `700 64px ${sans}`;
+  const vw = ctx.measureText(vword).width;
+  ctx.fillStyle = vcol + "22"; roundRect(ctx, P - 24, y - 64, vw + 48, 96, 18); ctx.fill();
+  ctx.fillStyle = vcol; ctx.fillText(vword, P, y + 6);
+  y += 100;
+  ctx.fillStyle = COL.ink; ctx.font = `400 34px ${sans}`;
+  if (!hi) {
+    const tl = wrap(ctx, c.takeaway, W - 2 * P).slice(0, 4);
+    if (wrap(ctx, c.takeaway, W - 2 * P).length > 4) tl[3] = tl[3].replace(/\s+\S*$/, "") + " …";
+    for (const l of tl) { ctx.fillText(l, P, y); y += 46; }
+  } else if (c.robust) {
+    ctx.fillText(HI.ui.robustLine(Math.round(c.robust.agree * 100)), P, y);
+  }
+  ctx.strokeStyle = COL.line; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(P, W - P - 70); ctx.lineTo(W - P, W - P - 70); ctx.stroke();
+  ctx.fillStyle = COL.muted; ctx.font = `500 30px ${sans}`;
+  ctx.fillText(hi ? HI.ui.site : "Curiosity Lab · read from Udaipur", P, W - P - 20);
+  ctx.font = `400 26px -apple-system, "Segoe UI", sans-serif`;
+  const url = location.host ? location.host + location.pathname.replace(/claim\.html$/, "") : "";
+  if (url) { const w = ctx.measureText(url).width; ctx.fillText(url, W - P - w, W - P - 20); }
+}
+function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+</script>
+</body>
+</html>

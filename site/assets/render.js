@@ -146,14 +146,17 @@
     const H = window.HUB || { projects: [], planned: [] };
     const side = document.getElementById("side");
     if (!side) return;
+    const navItem = a => `<a class="nav ${vcls(a.status)}" href="${a.href}" ${a.id === active ? 'aria-current="page"' : ""} title="${esc(VERDICT[a.status] || a.status)}">
+        <span><span class="n">${a.num}</span>${esc(a.title)}</span><span class="dot"></span></a>`;
     const link = (href, label, key) => `<a class="nav" href="${href}" ${key === active ? 'aria-current="page"' : ""}><span>${label}</span></a>`;
     side.innerHTML = `<a class="brand" href="index.html">Curiosity Lab</a><span class="place">Popular claims, tested. Read from Udaipur.</span>
       ${link("index.html", "Findings", "home")}
       ${link("now.html", "Udaipur today & latest readings", "now")}
       ${link("claims.html", "All claims", "claims")}
+      ${link("quiz.html", "Guess first: test yourself", "quiz")}
       <h3>Dashboards</h3>
-      ${H.projects.map(a => `<a class="nav ${vcls(a.status)}" href="${a.href}" ${a.id === active ? 'aria-current="page"' : ""} title="${esc(VERDICT[a.status] || a.status)}">
-        <span><span class="n">${a.num}</span>${esc(a.title)}</span><span class="dot"></span></a>`).join("")}
+      ${H.projects.filter(a => a.kind !== "cross").map(navItem).join("")}
+      ${H.projects.some(a => a.kind === "cross") ? `<h3>Across dashboards</h3>${H.projects.filter(a => a.kind === "cross").map(navItem).join("")}` : ""}
       ${(H.planned || []).map(p => `<span class="nav planned" title="Planned">${esc(p.title)}<span class="soon">soon</span></span>`).join("")}
       <h3>Reference</h3>
       ${link("glossary.html", "Glossary", "glossary")}
@@ -171,8 +174,11 @@
       <span class="t">${esc(c.claim)}</span>
       <span class="m">${opts.pill === false ? "" : vpill(c.verdict) + "<br>"}${meter(c.metric, c.verdict)}</span>
       <span class="s">${glossify(c.takeaway, true)} ${opts.evidence === false ? "" : `<span class="meta">${glossify(c.evidence, true)}</span>`}</span>
-      <span class="meta">${local ? `<span class="local-flag">${(c.tags || []).includes("udaipur") ? "Udaipur" : (c.tags || []).includes("rajasthan") ? "Rajasthan" : "India"}</span> · ` : ""}${esc(meta)}</span></a>`;
+      <span class="meta">${local ? `<span class="local-flag">${(c.tags || []).includes("udaipur") ? "Udaipur" : (c.tags || []).includes("rajasthan") ? "Rajasthan" : "India"}</span> · ` : ""}${esc(meta)}${robustNote(c)}</span></a>` +
+      (opts.more === false ? "" : `<a class="claim-more" href="claim.html?id=${encodeURIComponent(c.id)}">${c.null ? "Replay it against chance, share it" : "Details and share card"} →</a>`);
   };
+  // Robustness annotation added by the multiverse page (agreement across reasonable analysis choices).
+  window.robustNote = c => c.robust ? ` · <span class="rb rb-${slug(c.robust.label)}" title="${esc(`${Math.round(c.robust.agree * 100)}% of ${c.robust.n_specs} reasonable analysis versions agree`)}">${esc(c.robust.label)}</span>` : "";
 
   // ------------------------------------------------------------ panels
   function cell(v) {

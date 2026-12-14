@@ -224,7 +224,7 @@ def rayleigh(angles):
     return R, float(np.arctan2(S, C) % (2 * np.pi)), min(max(p, 0.0), 1.0)
 
 
-def block_trend(values, block=5, n=10000, seed=13):
+def block_trend(values, block=5, n=10000, seed=13, return_null=False):
     """Rank correlation of a yearly series with time. Neighbouring years are alike, so the null shuffles
     whole blocks of `block` years (keeping short-run momentum) instead of single years. Returns (r, two-sided p)."""
     y = pd.Series(np.asarray(values, float)).rank().values
@@ -233,4 +233,86 @@ def block_trend(values, block=5, n=10000, seed=13):
     blocks = [y[i:i + block] for i in range(0, len(y), block)]
     rng = np.random.default_rng(seed)
     null = np.array([np.corrcoef(x, np.concatenate([blocks[i] for i in rng.permutation(len(blocks))]))[0, 1] for _ in range(n)])
-    return r, emp_p(null, r, "two")
+    return (r, emp_p(null, r, "two"), null) if return_null else (r, emp_p(null, r, "two"))
+
+
+# ------------------------------------------------------------ added for the cross-dashboard pages
+
+def null_quantiles(null, k=200):
+    """Compact, faithful summary of a null distribution for the browser's 'shuffle the universe' replay:
+    k evenly spaced quantiles. Drawing uniformly from them reproduces the distribution's shape."""
+    null = np.asarray(null, float)
+    null = null[np.isfinite(null)]
+    if len(null) == 0:
+        return []
+    return [round(float(v), 6) for v in np.quantile(null, (np.arange(k) + 0.5) / k)]
+
+
+def spearman_perm(x, y, n=10000, seed=17, side="two"):
+    """Spearman rank correlation with a permutation p-value and a 95% bootstrap interval."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    m = np.isfinite(x) & np.isfinite(y)
+    rx, ry = pd.Series(x[m]).rank().values, pd.Series(y[m]).rank().values
+    r = float(np.corrcoef(rx, ry)[0, 1])
+    rng = np.random.default_rng(seed)
+    null = np.array([np.corrcoef(rx, rng.permutation(ry))[0, 1] for _ in range(n)])
+    idx = rng.integers(0, len(rx), size=(2000, len(rx)))
+    bs = np.array([np.corrcoef(rx[i], ry[i])[0, 1] for i in idx])
+    bs = bs[np.isfinite(bs)]
+    side = {"two": "two", "greater": "greater", "less": "less"}[side]
+    return {"r": r, "p": emp_p(null, r, side), "lo": float(np.percentile(bs, 2.5)), "hi": float(np.percentile(bs, 97.5)),
+            "n": int(m.sum()), "null": null}
+
+
+def streak_excess(values, units, high, blocks, n=1000, seed=19):
+    """The 'hot hand' statistic used across domains. Values are in time order within each unit.
+
+    After a 'high' outcome, how far does the unit's NEXT outcome sit above the unit's own mean?
+    Null: shuffle the order of outcomes within each block (e.g. unit-year), which keeps slow drifts in form
+    (a fair null; shuffling whole careers turns ordinary form into fake streaks).
+    Returns {effect, null_mean, excess, p (one-sided, greater), n_high, null}."""
+    v = np.asarray(values, float)
+    u = np.asarray(units)
+    hi = np.asarray(high, bool)
+    resid = v - pd.Series(v).groupby(u).transform("mean").values
+    same_next = np.r_[u[1:] == u[:-1], False]
+    bl = pd.factorize(np.asarray(blocks))[0]
+
+    def stat(h, r):
+        m = h & same_next
+        return float(np.r_[r[1:], 0.0][m].mean()) if m.any() else np.nan
+
+    obs = stat(hi, resid)
+    rng = np.random.default_rng(seed)
+    null = np.empty(n)
+    for j in range(n):
+        o = shuffle_within(bl, rng)
+        null[j] = stat(hi[o], resid[o])
+    null = null[np.isfinite(null)]
+    return {"effect": obs, "null_mean": float(null.mean()), "excess": float(obs - null.mean()),
+            "p": emp_p(null, obs, "greater"), "n_high": int((hi & same_next).sum()), "n": int(len(v)), "null": null}
+
+
+def levene_perm(a, b, n=10000, seed=23, side="greater"):
+    """Is group b more spread out than group a? Statistic: ratio of mean absolute deviations from the median
+    (Brown–Forsythe). Null: shuffle group labels. Returns (ratio b/a, p)."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+
+    def mad(x):
+        return np.mean(np.abs(x - np.median(x)))
+
+    obs = mad(b) / mad(a)
+    allv = np.concatenate([a, b])
+    rng = np.random.default_rng(seed)
+    null = np.empty(n)
+    for j in range(n):
+        p = rng.permutation(allv)
+        null[j] = mad(p[len(a):]) / mad(p[:len(a)])
+    return float(obs), emp_p(np.log(null), np.log(obs), side), null
+
+
+def trend_slope(years, values):
+    """Ordinary least-squares slope per decade (descriptive companion to block_trend's rank test)."""
+    x, y = np.asarray(years, float), np.asarray(values, float)
+    m = np.isfinite(x) & np.isfinite(y)
+    return float(np.polyfit(x[m], y[m], 1)[0] * 10)

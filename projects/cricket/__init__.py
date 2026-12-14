@@ -120,7 +120,8 @@ def build():
     claims.append(P.claim("cr-toss", "Winning the toss wins the match", toss_take,
                           f"{toss_all['k']:,} of {toss_all['n']:,} decided men's matches vs a 50% base rate ({_pts(toss_edge)}; {P.fmt_p(toss_all['p'])}).",
                           v_toss, "Does winning the toss win the match?", None,
-                          {"kind": "p", "value": toss_all["p"], "adj": adj["toss"]}))
+                          {"kind": "p", "value": toss_all["p"], "adj": adj["toss"]},
+                          null=P.coin_world(toss_all["k"], toss_all["n"], 0.5, "two", "matches won by the toss winner")))
 
     v_home = _verdict(home_pool["p"], adj["home"], home_pool["rate"] - 0.5 >= 0.03)
     tt_odi = team_tables["ODIs"]
@@ -128,7 +129,8 @@ def build():
                           f"{'Yes' if v_home == 'supported' else 'Only weakly'}: home sides win {_pct(home_pool['rate'])} of decided matches "
                           f"(Tests {_pct(home['Tests']['rate'])}, ODIs {_pct(home['ODIs']['rate'])}, T20Is {_pct(home['T20Is']['rate'])}, IPL {_pct(home['IPL']['rate'])}).",
                           f"{home_pool['k']:,} of {home_pool['n']:,} vs 50% ({P.fmt_p(home_pool['p'])}); in ODIs {tt_odi[1]} of {len(tt_odi[0])} full members do better at home than away.",
-                          v_home, "Home advantage by format", None, {"kind": "p", "value": home_pool["p"], "adj": adj["home"]}))
+                          v_home, "Home advantage by format", None, {"kind": "p", "value": home_pool["p"], "adj": adj["home"]},
+                          null=P.coin_world(home_pool["k"], home_pool["n"], 0.5, "two", "matches won by the home side")))
 
     for c in A.COMPS:
         L = luck[c]
@@ -155,7 +157,8 @@ def build():
                           f"{'Yes' if ci_['p'] < 0.05 else 'No'}: chasing sides win {_pct(ci_['rate'], 1)} of decided IPL games ({_pts(ci_['rate'] - 0.5)} over a coin flip).",
                           f"{ci_['k']} of {ci_['n']} decided games without rain revisions; {P.fmt_p(ci_['p'])}, {P.survives(ci_['p'], adj['chase-ipl'])}.",
                           _verdict(ci_["p"], adj["chase-ipl"], ci_["rate"] - 0.5 >= 0.02), "Chasing win rate by season", "IPL",
-                          {"kind": "p", "value": ci_["p"], "adj": adj["chase-ipl"]}))
+                          {"kind": "p", "value": ci_["p"], "adj": adj["chase-ipl"]},
+                          null=P.coin_world(ci_["k"], ci_["n"], 0.5, "two", "IPL games won by the chasing side")))
     claims.append(P.claim("cr-chase-t20i", "Chasing is an advantage in T20 internationals",
                           f"{'Yes' if ct_['p'] < 0.05 else 'No'}: chasing sides win {_pct(ct_['rate'], 1)} of decided men's T20Is.",
                           f"{ct_['k']:,} of {ct_['n']:,} decided games; {P.fmt_p(ct_['p'])}.",
