@@ -270,7 +270,7 @@ Reported next to the ERA5 result; it does not replace it. If the two disagree in
 prices are descriptive only (latest Udaipur and Rajasthan prices; the API gives one day at a time, so a series is logged
 weekly from the first keyed build).
 
-### R · Verdict-risk backlog [registered in RHASH, before any of these were run]
+### R · Verdict-risk backlog [registered in 0103c25, before any of these were run]
 
 General rule for this block: where a stricter method is the fairer test of an **existing** claim, it replaces the old
 test in that page's Holm family and the old number stays in the claim's evidence line. A changed verdict is logged on
@@ -321,7 +321,7 @@ test. Published verdict = the more cautious of the two versions. Descriptive spl
 ODIs) / 50 (T20s) and with each batter's own top 20% of innings, same within batter-year null. `cr-hot` changes from
 Doesn't hold to Partly holds only if **all** alternative thresholds give p < 0.05 after Holm across the alternatives.
 
-### A · Round 2 of the across-dashboard pages [registered in RHASH]
+### A · Round 2 of the across-dashboard pages [registered in 0103c25]
 
 **A1 · A better negative control for the Hot Hand Atlas (idea 6).** The declustered-quake control failed and stays
 failed in RESULTS.md. Added beside it: **toss outcomes**, a physical coin flip. Units: each team's matches in a
@@ -336,7 +336,7 @@ method, added as a new ledger target (`udaipur-rain-v2`) beside the old one (whi
 interval from **all** monsoons since 1950 available at the time: exp(m ± t₀.₉,ₙ₋₁ · s · √(1 + 1/n)), where m and s are
 the mean and SD of log rain. Prediction: backtest coverage 70–90%. No other variant will be tried.
 
-### F · Locked 2027 Udaipur forecasts [registered in RHASH; entries written to the ledger before 1 Jan 2027]
+### F · Locked 2027 Udaipur forecasts [registered in 0103c25; entries written to the ledger before 1 Jan 2027]
 
 **F1 · First 40 °C day (`udaipur-first40`).** Day of the year when ERA5 at Udaipur first reaches 40 °C (the heat
 dashboard's definition; a year with none by 30 June counts as day 182). Method: middle 80% of the last 30 years.
@@ -375,3 +375,5 @@ holds one forecast per target and period.
   broader article. The rule was kept and the resolved title is shown on the page; dropping that one claim leaves the conclusion unchanged
   (checked; see research/RESULTS.md). A parsing bug that lost hyphenated phrases ("anti-incumbency", "wet-bulb") from the Ngram results was
   fixed. That was a code fix, not a choice of phrase.
+- **2026-12-29 · Idea 2, pooled coverage (before any round-2 backtest ran).** The pooled claim "our 80% ranges are honest" keeps the
+  round-1 targets only. The round-2 targets (A2, F1, F2) are judged one by one, so a new method can't rescue or sink the round-1 result.
