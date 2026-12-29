@@ -14,6 +14,7 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  issues: write
 
 concurrency:
   group: refresh
@@ -21,7 +22,9 @@ concurrency:
 
 jobs:
   refresh:
-    runs-on: ubuntu-latest
+    # Pinned image: ubuntu-latest moved to 26.04 in Dec 2026, which has no Python 3.9 build,
+    # and the refresh failed on 21 and 28 Dec. Move the pin on purpose, not by surprise.
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     environment:
       name: github-pages
@@ -31,7 +34,7 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.9"
+          python-version: "3.12"
           cache: pip
 
       - run: pip install -r requirements-dev.txt
@@ -51,6 +54,10 @@ jobs:
       - name: Build every dashboard
         run: python run.py
 
+      # Nothing is committed or published unless the tests still pass on the new numbers.
+      - name: Tests on the rebuilt site
+        run: python -m pytest -q
+
       - name: Commit new numbers
         run: |
           git config user.name "curiosity-lab-bot"
@@ -69,3 +76,19 @@ jobs:
           path: site
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      # A failed Monday refresh opens one issue (or comments on the open one) so a frozen site is noticed.
+      - name: Open an issue when the refresh fails
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Weekly refresh failed"
+          body="The weekly refresh failed on $(date -u +%Y-%m-%d): $RUN_URL. The site keeps last week's numbers until it is fixed."
+          num=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
