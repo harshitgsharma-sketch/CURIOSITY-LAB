@@ -10,6 +10,8 @@ from shared import page as P
 from shared import sources as S
 from shared import stats as T
 
+from . import official
+
 START_YEAR = 1975
 SYNODIC = 29.530588853
 NEW_MOON = pd.Timestamp("2000-01-06 18:14", tz="UTC")
@@ -286,6 +288,9 @@ def build():
 
     names_t = {"trend": "Rising trend in M6+ quakes", "cluster": "Global clustering of M7+", "moon": "New/full moon", "night": "Night-time", "month": "Seasonal months"}
     panels.append(P.tests_table(names_t, fam, adj, v))
+    off_claims, off_panels, off_notes = official.run()        # pre-registered K2; empty without the FIRMS key
+    claims += off_claims
+    panels += off_panels
     panels.append(P.method(P.note("How each claim was tested", f"""<ul>
 <li><b>Data:</b> USGS ComCat, all M5+ earthquakes worldwide from {START_YEAR}. The global catalogue is complete for M6+ over this period; smaller quakes were missed more often in early years.</li>
 <li><b>Aftershocks:</b> one big quake brings many more, which would fake clustering and timing patterns. Gardner–Knopoff windows remove them; tests use the {n6:,} independent M6+ quakes.</li>
@@ -293,7 +298,7 @@ def build():
 <li><b>Clustering:</b> variance ÷ mean of yearly M7+ counts against 10,000 simulated Poisson (random-arrival) catalogues of the same rate.</li>
 <li><b>Moon:</b> phase from the mean synodic month (29.53 days). Doubling the angle maps new and full moon together, since tides peak at both; Rayleigh test.</li>
 <li><b>Time of day:</b> local solar time from longitude; Rayleigh test on the 24-hour clock. Restricting to M6+ avoids the detection bias that makes small quakes look nocturnal.</li>
-<li><b>Months:</b> chi-square against counts proportional to month length. Holm correction across {len(fam)} tests.</li></ul>""", wide=True)))
+<li><b>Months:</b> chi-square against counts proportional to month length. Holm correction across {len(fam)} tests.</li>{"".join(off_notes)}</ul>""", wide=True)))
 
     holds = [c for c in claims if c["verdict"] == "supported"]
     takeaway = (f"Big earthquakes arrive like a steady, random rain: about {tr6['mean']:.0f} independent M6+ quakes a year, "

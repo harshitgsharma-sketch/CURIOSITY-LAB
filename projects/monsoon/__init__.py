@@ -11,6 +11,8 @@ from shared import page as P
 from shared import sources as S
 from shared import stats as T
 
+from . import official
+
 POINTS = [(28.6, 77.2), (26.9, 75.8), (26.8, 80.9), (25.6, 85.1), (24.6, 73.7), (23.3, 77.4), (23.2, 81.6), (23.3, 85.3),
           (21.2, 72.8), (21.1, 79.1), (20.3, 85.8), (19.1, 74.7), (19.9, 79.3), (17.4, 78.5), (16.7, 74.2), (15.3, 77.6),
           (13.1, 80.3), (12.3, 76.6), (10.8, 78.7), (26.2, 91.7), (22.6, 88.4), (30.9, 75.8)]
@@ -283,6 +285,8 @@ def build():
             + (f"Udaipur's own series in this dataset stops in {ud_last:%b %Y}." if ud_last is not None else ""),
             ["Food", "₹ per kg", "A year earlier", "Change"],
             [[c, f"{a:.0f}", f"{b:.0f}" if np.isfinite(b) else "–", f"{a / b - 1:+.0%}" if np.isfinite(b) and b > 0 else "–"] for c, (a, b) in rj_prices.items()])))
+    off_panels, off_now, off_notes = official.panels(ud_mm, rj_mm, food, corr_test)
+    panels += off_panels
     names_t = {"food": "Rain → staple prices", "onion": "Rain → onion prices", "pulse": "Rain → pulse prices", "enso": "El Niño → rain",
                "onion-season": "Onion autumn peak", "tomato-season": "Tomato monsoon peak", "ud-trend": "Udaipur monsoon drying",
                "ud-enso": "El Niño → Udaipur rain", "rj-food": "Rajasthan rain → Rajasthan prices"}
@@ -292,7 +296,7 @@ def build():
 <li><b>Prices:</b> WFP retail prices from many Indian markets. Markets join and leave the panel, so each market's own price level is removed before averaging (a fixed-effects index). A 'food year' runs October to September, after the monsoon.</li>
 <li><b>Rain → prices:</b> correlation between rain and the next food year's average log price change; 95% bootstrap range; p-value from shuffling years. General inflation also swings over time, so a version against each year's 5-year neighbourhood is shown too.</li>
 <li><b>Seasons:</b> in which month each year's price peaked, against the chance that a random month falls in the window.</li>
-<li>Holm correction across {len(fam)} tests. Correlation claims use the size of the correlation (≤ −0.3) and the corrected p-value.</li></ul>""", wide=True)))
+<li>Holm correction across {len(fam)} tests. Correlation claims use the size of the correlation (≤ −0.3) and the corrected p-value.</li>{"".join(off_notes)}</ul>""", wide=True)))
 
     holds = [c for c in claims if c["verdict"] == "supported"]
     parts = []

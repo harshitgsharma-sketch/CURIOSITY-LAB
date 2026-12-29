@@ -234,7 +234,7 @@ Same rules as above. Each block below is committed **before** the code that runs
 named in brackets, and *Deviations* records anything changed afterwards. Round 2 adds to round 1 and never replaces its
 results, including its failures.
 
-### K · Official feeds behind free keys (registered before any keyed data were downloaded)
+### K · Official feeds behind free keys [registered in 4918b4e, before any keyed data were downloaded]
 
 None of these can run until the owner adds the key. With no key the dashboards keep their stand-ins and these tests are
 simply absent (not "Can't be tested"). Each K test forms its own Holm family on its page, so adding a key never changes
