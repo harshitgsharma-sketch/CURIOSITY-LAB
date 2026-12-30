@@ -207,8 +207,10 @@ def build():
                 f"Yearly maximum of daily wet-bulb temperature, {wb['y0']}–{wb['y1']}; rank trend {wb['r']:+.2f}, one-sided {P.fmt_p(wb['p'])}.",
                 v["wb"], "Humid heat", None, meter("wb"), tag, null=wb["null"]),
         P.claim("ht-lakes", "A good monsoon fills Pichola and Fateh Sagar",
-                "Can't tell from open data: lake levels for Udaipur's lakes aren't published in a form a script can read, so the link can't be measured.",
-                "Rajasthan Water Resources Department and India-WRIS dashboards checked; no scriptable series.", "descriptive", None, None, None, tag),
+                "Can't tell for Pichola: it isn't in the satellite water series, and lake levels aren't published as open data. Fateh Sagar's water area "
+                "is tested against the monsoon on the Udaipur's Lakes page.",
+                "Rajasthan Water Resources Department and India-WRIS dashboards checked; no scriptable level series. JRC Global Surface Water covers "
+                "Fateh Sagar, Udai Sagar, Jaisamand and Rajsamand, not Pichola.", "descriptive", None, None, None, tag),
     ]
 
     # ---------------- panels
@@ -349,7 +351,8 @@ direction the saying claims; a change the other way counts as "No".</li>
                   f"<li><b>Nights:</b> warming {tmin_tr['slope']:+.2f} °C a decade vs afternoons {tmax_tr['slope']:+.2f} — "
                   + ("nights really are catching up." if v["dtr"] in ("supported", "mixed") else "the day–night gap hasn't measurably shrunk.") + "</li>"
                   f"<li><b>The first 40 °C day</b> now comes around {doy(f4['last'])} on average (it was {doy(f4['first'])}).</li>"
-                  f"<li><b>Lakes:</b> whether a good monsoon fills Pichola can't be checked: lake levels aren't published as open data.</li></ul>")
+                  f"<li><b>Lakes:</b> satellite water areas for Fateh Sagar, Udai Sagar, Jaisamand and Rajsamand are on the "
+                  f"<a href='dashboard.html?id=lakes'>Udaipur's Lakes</a> page; Pichola isn't in that series.</li></ul>")
     story = P.story("Every Udaipur grandparent says the summers were gentler when they were young, the nights cooler and the monsoon more dependable. "
                     "Do 75 years of weather records agree?", local_html,
                     f"Udaipur's summers: {deg(s['last'] - s['first'])} since the 1950s–70s; {len(holds)} of {len(claims) - 1} weather sayings hold up.")
@@ -362,5 +365,5 @@ direction the saying claims; a change the other way counts as "No".</li>
             "sources": "<a href='https://open-meteo.com/en/docs/historical-weather-api'>ERA5 reanalysis via Open-Meteo</a>; "
                        "<a href='https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily'>NOAA GHCN-Daily</a> (Udaipur Dabok, Udaipur city).",
             "gaps": "ERA5 is a ~30 km reanalysis, not a city thermometer: it misses the urban heat island and smooths downpours. The Dabok station has long gaps (lows only since 2016). "
-                    "Lake levels aren't available as open data.",
+                    "Lake water areas (not levels) are on the Udaipur's Lakes page; Pichola isn't covered.",
             "panels": panels, "claims": claims, "now": now}

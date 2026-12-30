@@ -324,6 +324,38 @@ def build():
 <li><b>COVID year:</b> each country's mean positivity per April–March year, 2015–2020; a binomial test against the 1-in-6 chance that any given year is the lowest.</li>
 <li>Holm correction across {len(fam)} tests.</li></ul>""", wide=True)))
 
+    # Round 2 C2 (flu calendar) and C3 (births, positive control), with Time-Cycles' red-noise test; own family, outside the Holm family above.
+    from shared import cycle_claims as CC
+    c3 = CC.births_control(b)
+    c2 = CC.flu_cycles(g, list(TEMPERATE) + ["IND"])
+    cname = dict({k: n for k, (n, _) in TEMPERATE.items()}, IND="India")
+    if c3["ok"]:
+        v_c2 = P.verdict(c2["p"], c2["p"], c2["k"] >= 5)
+        yes_c = [cname[k] for k, r in c2["rows"].items() if r["cycle"]]
+        no_c = [cname[k] for k, r in c2["rows"].items() if not r["cycle"]]
+        claims.append(P.claim(
+            "bo-flu-cycle", "Flu comes back on a yearly calendar",
+            f"{P.LEAD[v_c2]}: {c2['k']} of {c2['n']} countries show a yearly flu cycle that beats red noise ({', '.join(yes_c)})"
+            + (f"; not {', '.join(no_c)}." if no_c else "."),
+            f"WHO FluNet weekly positivity 2012–2019; peak at 48–56 weeks must clear the family-wise bar against {CC.N_SUR:,} AR(1) surrogates "
+            f"(Time-Cycles' spectral test, vendored); one-sided binomial against 5%, {P.fmt_p(c2['p'])}; 'Holds up' needs 5 countries. "
+            "The UK has no FluNet series under one national code. Pre-registered (Round 2 C2).",
+            v_c2, "A yearly flu cycle, tested against red noise", None,
+            {"kind": "share", "value": c2["k"] / c2["n"] if c2["n"] else None, "label": "countries with a yearly cycle"}, tags=["india"],
+            null=P.coin_world(c2["k"], c2["n"], 0.05, "greater", "countries with a yearly flu cycle")))
+    cyc_rows = [[cname[k], f"{r['period']:.1f}" if r["period"] == r["period"] else "—", f"{r['ratio']:.2f}" if r["ratio"] == r["ratio"] else "—",
+                 f"{r['family']:.2f}", "yes" if r["cycle"] else "no"] for k, r in c2["rows"].items()]
+    cyc_rows += [[f"US births, daily (control)", f"{c3['weekly']['period']:.1f} days", f"{c3['weekly']['ratio']:.0f}", f"{c3['weekly']['family']:.2f}",
+                  "yes" if c3["weekly"]["cycle"] else "no"],
+                 [f"US births, monthly (control)", f"{c3['yearly']['period']:.1f} months", f"{c3['yearly']['ratio']:.1f}", f"{c3['yearly']['family']:.2f}",
+                  "yes" if c3["yearly"]["cycle"] else "no"]]
+    panels.append(P.method(P.table(
+        "A yearly flu cycle, tested against red noise",
+        "Strongest peak near one year (48–56 weeks) as a multiple of the 95% red-noise band, and whether it clears the family-wise bar. "
+        "The births rows are positive controls: the test must find the weekly and yearly birth rhythms, or the flu result isn't reported"
+        + ("" if c3["ok"] else " (they failed, so it isn't)") + ".",
+        ["Series", "Period", "Peak ÷ band", "Family-wise bar", "Beats the bar"], cyc_rows)))
+
     status = P.status_of(claims)
     holds = [c for c in claims if c["verdict"] == "supported"]
     takeaway = (f"Hospital schedules leave the clearest marks: {P.pct(-we['median'])} fewer births at weekends and {P.pct(-hd['effect'])} fewer on holidays. "

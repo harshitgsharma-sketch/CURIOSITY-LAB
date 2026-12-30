@@ -242,7 +242,7 @@ def c4_test(curves, n_boot=5000):
 
 # ------------------------------------------------------------------ page
 
-def build():
+def build(ctx=None):
     from projects.cricket import analysis as CA
     from projects.cricket import data as CD
     from projects.earth import catalogue
@@ -360,6 +360,9 @@ def build():
             [{"value": xpct(rr_.loc[rr_["won"], "lift"].mean()), "label": f"Royals' page the day after a win ({int(rr_['won'].sum())} wins)"},
              {"value": xpct(rr_.loc[~rr_["won"], "lift"].mean()), "label": f"…and after a loss ({int((~rr_['won']).sum())} losses)"}])))
     names = {"c1": "Dry monsoon → sitting MPs lose", "c2": "Smog blown in from Punjab", "c3": "Fair-weather IPL fans", "c4": "Earthquakes forgotten in a week"}
+    from .chain import chain
+    ch_claim, ch_panel, _ = chain(list((ctx or {}).get("claims", [])) + claims, g)
+    panels.append(ch_panel)
     panels.append(P.tests_table(names, fam, adj, v))
     panels.append(P.method(P.note("How each connection was tested", f"""<ul>
 <li><b>Monsoon → MPs.</b> 15 large states, Lok Sabha 1967–2019 (TCPD). Rain: ERA5 June–September totals at two points per state, as a % of the state's 1971–2020 normal,
@@ -392,4 +395,4 @@ Royal Challengers Bangalore). Win/loss labels shuffled within each team-season.<
             "status": P.status_of(claims), "headline": P.summary_html(claims), "takeaway": takeaway, "evidence": evidence,
             "sources": "TCPD Lok Dhaba; ERA5 via Open-Meteo; OpenAQ archive (US Embassy New Delhi); Cricsheet; Wikimedia pageviews; USGS ComCat.",
             "gaps": "State rain uses two reanalysis points per state; Lok Sabha data end in 2019. Delhi has one long-running monitor. Wikipedia views measure English-language interest only.",
-            "panels": panels, "claims": claims, "now": []}
+            "panels": panels, "claims": claims + [ch_claim], "now": []}

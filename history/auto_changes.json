@@ -46,5 +46,17 @@
   "anchor": "one-streak-test--eight-worlds",
   "why": "Automatic: logged in a build that also changed the analysis code, so the change may come from the method rather than new data. See this date's commit for what changed.",
   "auto": true
+ },
+ {
+  "date": "2026-12-30",
+  "claim_id": "wo-cycles",
+  "project": "words",
+  "verdict": "not supported",
+  "change": "Word fashions come and go in regular cycles: from 'Can't be tested' to 'Doesn't hold'",
+  "before": "Can't be tested fairly here: a few rises and falls per word over two centuries are too few repeats to tell a cycle from drift.",
+  "after": "No: 0 of 40 emotion and everyday words show a cycle of 8–40 years that beats red noise (chance alone would give about 2). Words drift and swing, but not on a timetable.",
+  "anchor": "do-words-cycle",
+  "why": "Automatic: logged in a build that also changed the analysis code, so the change may come from the method rather than new data. See this date's commit for what changed.",
+  "auto": true
  }
 ]

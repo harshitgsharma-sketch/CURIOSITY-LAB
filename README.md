@@ -2,7 +2,7 @@
 
 Evidence-first dashboards on everyday topics. Each one takes popular claims, tests them honestly against chance with free public data, and says in plain language what holds up.
 
-Written for a reader in **Udaipur, Rajasthan**. The hub opens with *Udaipur & Rajasthan today* (live local readings) and the claims tested on local data, then every claim by verdict, the eleven dashboards, and five pages that check the site's own work. Each dashboard tells its story in the same order: the question people ask → what we found → what it means if you live in Udaipur → local panels → the evidence → method → sources. See [DESIGN.md](DESIGN.md) for the visual rules.
+Written for a reader in **Udaipur, Rajasthan**. The hub opens with *Udaipur & Rajasthan today* (live local readings) and the claims tested on local data, then every claim by verdict, the twelve dashboards, and five pages that check the site's own work. Each dashboard tells its story in the same order: the question people ask → what we found → what it means if you live in Udaipur → local panels → the evidence → method → sources. See [DESIGN.md](DESIGN.md) for the visual rules.
 
 ## Dashboards
 
@@ -19,6 +19,7 @@ Written for a reader in **Udaipur, Rajasthan**. The hub opens with *Udaipur & Ra
 | 9 | **Monsoon to Plate** | Do weak monsoons push up food prices? | ERA5 rain (Open-Meteo), WFP prices (HDX), NOAA ONI |
 | 10 | **Anti-Incumbency Index** | Do Indian voters throw out sitting MPs? | TCPD Lok Dhaba (Lok Sabha 1962–2019) |
 | 11 | **Is Udaipur Getting Hotter?** | Which local climate claims survive a fair test? | ERA5 (Open-Meteo), checked against NOAA GHCN Udaipur stations |
+| 12 | **Udaipur's Lakes** | Do weak monsoons leave the lakes low, and how long do they take to recover? | JRC Global Surface Water reservoir extents (Landsat, 1984–2021), ERA5 rain |
 
 ## Across dashboards
 
@@ -27,7 +28,7 @@ were analysed; results and failures are summarised in [research/RESULTS.md](rese
 
 | Page | What it asks |
 |---|---|
-| **Connections** | Tests that join two datasets: monsoon × elections, stubble-season wind × Delhi smog, IPL results × fans' Wikipedia reading, earthquakes × how fast attention fades |
+| **Connections** | Tests that join two datasets: monsoon × elections, stubble-season wind × Delhi smog, IPL results × fans' Wikipedia reading, earthquakes × how fast attention fades; the monsoon chain (rain → food → rural demand → markets → votes), with plug-in points for Automobiles and Asset-Classes data |
 | **The Hot Hand Atlas** | The same streak test and luck share in cricket, music charts, the monsoon and earthquakes, with negative and positive controls (round 2 adds a coin-toss negative control) |
 | **Robustness & Time Machine** | Each verdict re-run hundreds of reasonable ways (specification curves), plus "when did it become true?" timelines |
 | **Forecast Ledger** | Predictions written down before the data exist (`forecasts/ledger.json`, append-only), backtested and scored automatically |
@@ -43,7 +44,7 @@ before they see the verdict and scores them with the Brier score (stored only in
 |---|---|
 | Luck or Skill? | Rajasthan Royals' home edge (Jaipur/Guwahati), chasing at Sawai Mansingh, RR season by season, India at home |
 | Hype Meter | Wikipedia interest in Udaipur, Pichola, City Palace, Mewar, Maharana Pratap; the tourist-season test; Battle of Haldighati anniversary |
-| The Body's Calendar | India's flu calendar vs the US (no single winter season) |
+| The Body's Calendar | India's flu calendar vs the US (no single winter season); India has no yearly flu cycle that beats red noise |
 | Restless Earth | Map and list of M5+ quakes within 1,000 km of Udaipur since 1975 |
 | Orbit Traffic | ISRO launches from Sriharikota, Indian satellites, NavIC |
 | Pop Song Evolution | Story only: Indian charts aren't in open data |
@@ -52,7 +53,8 @@ before they see the verdict and scores them with the Brier score (stored only in
 | Monsoon to Plate | Udaipur's June–September rain since 1950, El Niño and Udaipur, Rajasthan rain vs Rajasthan market prices, latest Rajasthan prices |
 | Anti-Incumbency Index | Rajasthan vs the rest of India, Rajasthan election by election, Udaipur's seat since 1962 |
 | Is Udaipur Getting Hotter? | The whole page is local: summers, nights, winters, the first 40 °C day, monsoon spread, downpours, humid heat |
-| Forecast Ledger | Udaipur's 2027 monsoon (two methods), first 40 °C day, monsoon onset and tourist season, on the record |
+| Udaipur's Lakes | The whole page is local: Fateh Sagar and Udai Sagar month by month, Jaisamand and Rajsamand, after dry monsoons, the summer drawdown |
+| Forecast Ledger | Udaipur's 2027 monsoon (two methods), first 40 °C day, monsoon onset, tourist season and post-monsoon lake fill, on the record |
 
 ## Run it
 
@@ -106,7 +108,7 @@ The default branch is `feat/shared-toolkit-cricket`. To rename it:
 ## Layout
 
 ```
-shared/     sources.py (cached downloads), official.py (keyed official feeds), stats.py (tests vs chance), page.py (panels, claims, writers), multiverse.py, forecast.py
+shared/     sources.py (cached downloads), official.py (keyed official feeds), cycles.py (red-noise spectral test, vendored from Time-Cycles), stats.py (tests vs chance), page.py (panels, claims, writers), multiverse.py, forecast.py
 projects/   one package per page; build() returns its page spec (cross pages take build(ctx) with every claim); history.py records findings that changed
 research/   PREREGISTRATION.md (hypotheses written before the analysis, plus deviations) and RESULTS.md
 forecasts/  ledger.json: every forecast, the date it was made, and its outcome once known (append-only)
@@ -139,4 +141,5 @@ See [IMPROVEMENTS.md](IMPROVEMENTS.md) for each dashboard's critical review and 
 - **Breathe:** CPCB's portal blocks scripts, so Delhi uses the US Embassy monitor (public archive) and Udaipur uses the CAMS air-quality model, which can't see fireworks. With the free OpenAQ and FIRMS keys, CPCB monitors check both stand-ins and the stubble-fire test runs.
 - **Monsoon to Plate:** IMD rainfall and Agmarknet prices need a free data.gov.in key (see *Free keys*); until then ERA5 reanalysis and WFP prices stand in. WFP's Udaipur market series stops in July 2023, so current local prices come from other Rajasthan markets.
 - **Anti-Incumbency:** Lok Dhaba's download service didn't answer scripts; TCPD's GitHub has Lok Sabha only, to 2019 (no MLAs, no 2024). The close-election test matches seats by name, so seats redrawn in 1976 and 2008 are left out of next-election matches.
-- The cycle tools from Time-Cycles (spectral tests, turning points) weren't carried over; `shared/` keeps general-purpose tests.
+- Time-Cycles' red-noise spectral test is vendored unchanged in `shared/cycles.py` (commit noted there); turning points weren't carried over.
+- **Udaipur's Lakes:** JRC's reservoir series ends in 2021 and doesn't include Pichola; water area isn't volume. The 2027 lake forecast resolves only when JRC publishes newer data.
