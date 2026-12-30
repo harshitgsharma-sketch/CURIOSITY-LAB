@@ -352,7 +352,7 @@ holds one forecast per target and period.
 
 ---
 
-### L · Udaipur's lakes and water (new dashboard) [registered in CHASH, before any lake series was analysed]
+### L · Udaipur's lakes and water (new dashboard) [registered in cc741e5, before any lake series was analysed]
 
 Feasibility probes only (which files exist, which lakes are covered, date range): JRC's reservoir water-extent tables
 (`global-surface-water/Reservoirs/Extents2/<GDW_ID>.csv`, monthly 1984–2021, gap-filled `waterArea` and maximum
@@ -380,9 +380,9 @@ post-monsoon fill; sign test, one-sided (lower). Holds up: p < 0.05 after Holm a
 
 Holm across L1–L4. **Forecast F4** (`udaipur-lakes`): mean post-monsoon fill of the four lakes in 2027, middle 80% of the
 last 30 years; it resolves only when JRC publishes data covering October–November 2027 (the current release ends in 2021),
-and the ledger says so. Hindcast prediction: coverage 70–90%.
+and the ledger says so. Hindcasts start once 10 years of data exist (up to the last 30 are used). Hindcast prediction: coverage 70–90%.
 
-### M · The monsoon chain [registered in CHASH]
+### M · The monsoon chain [registered in cc741e5]
 
 Chain: rain → food prices → rural demand → sector returns → elections. Each link is tested only where this repo has data;
 the others are placeholders that say which repository will supply them. Holm across the tested links (M1, M2, M4).
@@ -397,7 +397,7 @@ the others are placeholders that say which repository will supply them. Holm acr
 - **M4 · rain → elections:** the existing Connections result `cx-monsoon-vote` (a dry monsoon before an election costs sitting MPs their seats) is reused, not re-tested.
 - **M5 · rural demand → sector returns:** placeholder for Asset-Classes (FMCG, autos and rural-facing sector indices). No test.
 
-### C · Cycle tests with Time-Cycles' red-noise test [registered in CHASH]
+### C · Cycle tests with Time-Cycles' red-noise test [registered in cc741e5]
 
 `spectral_test(kind="ar1")` vendored from Time-Cycles (`cycles/stats.py` at 556844e, PR #3 branch), unchanged.
 A single series counts as having a cycle only if a peak in the stated range clears the family-wise bar (Time-Cycles' strict rule); the claims below count such series.
