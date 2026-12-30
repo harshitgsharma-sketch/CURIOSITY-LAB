@@ -28,7 +28,7 @@ were analysed; results and failures are summarised in [research/RESULTS.md](rese
 | Page | What it asks |
 |---|---|
 | **Connections** | Tests that join two datasets: monsoon × elections, stubble-season wind × Delhi smog, IPL results × fans' Wikipedia reading, earthquakes × how fast attention fades |
-| **The Hot Hand Atlas** | The same streak test and luck share in cricket, music charts, the monsoon and earthquakes, with negative and positive controls |
+| **The Hot Hand Atlas** | The same streak test and luck share in cricket, music charts, the monsoon and earthquakes, with negative and positive controls (round 2 adds a coin-toss negative control) |
 | **Robustness & Time Machine** | Each verdict re-run hundreds of reasonable ways (specification curves), plus "when did it become true?" timelines |
 | **Forecast Ledger** | Predictions written down before the data exist (`forecasts/ledger.json`, append-only), backtested and scored automatically |
 | **Myth Matrix** | Do the beliefs people talk about most hold up more often? |
@@ -52,7 +52,7 @@ before they see the verdict and scores them with the Brier score (stored only in
 | Monsoon to Plate | Udaipur's June–September rain since 1950, El Niño and Udaipur, Rajasthan rain vs Rajasthan market prices, latest Rajasthan prices |
 | Anti-Incumbency Index | Rajasthan vs the rest of India, Rajasthan election by election, Udaipur's seat since 1962 |
 | Is Udaipur Getting Hotter? | The whole page is local: summers, nights, winters, the first 40 °C day, monsoon spread, downpours, humid heat |
-| Forecast Ledger | Udaipur's next monsoon and next tourist season, on the record |
+| Forecast Ledger | Udaipur's 2027 monsoon (two methods), first 40 °C day, monsoon onset and tourist season, on the record |
 
 ## Run it
 
@@ -130,7 +130,7 @@ See [IMPROVEMENTS.md](IMPROVEMENTS.md) for each dashboard's critical review and 
 ## Known gaps
 
 - **Cricket:** Cricsheet withholds all matches involving Afghanistan's men's team; no start times, so dew/day-night can't be tested; women's cricket planned.
-- **Hype Meter:** pageviews start July 2015; article lists are hand-picked examples.
+- **Hype Meter:** pageviews start July 2015; the death tests use 60 people drawn at random from Wikidata (other article lists are hand-picked examples).
 - **Body's Calendar:** daily US births end in 2014 (newer data sit behind CDC WONDER's form); FluNet coverage varies by country.
 - **Restless Earth:** fires in Rajasthan (NASA FIRMS) switch on with a free key (see *Free keys*); GDACS alerts shown but not tested.
 - **Orbit Traffic:** Launch Library 2 rate-limits scripts and NASA NeoWs needs a key, so launches come from SATCAT and asteroids from JPL's API.
@@ -138,5 +138,5 @@ See [IMPROVEMENTS.md](IMPROVEMENTS.md) for each dashboard's critical review and 
 - **Word Weather:** the Ngram corpus ends in 2022.
 - **Breathe:** CPCB's portal blocks scripts, so Delhi uses the US Embassy monitor (public archive) and Udaipur uses the CAMS air-quality model, which can't see fireworks. With the free OpenAQ and FIRMS keys, CPCB monitors check both stand-ins and the stubble-fire test runs.
 - **Monsoon to Plate:** IMD rainfall and Agmarknet prices need a free data.gov.in key (see *Free keys*); until then ERA5 reanalysis and WFP prices stand in. WFP's Udaipur market series stops in July 2023, so current local prices come from other Rajasthan markets.
-- **Anti-Incumbency:** Lok Dhaba's download service didn't answer scripts; TCPD's GitHub has Lok Sabha only, to 2019 (no MLAs, no 2024).
+- **Anti-Incumbency:** Lok Dhaba's download service didn't answer scripts; TCPD's GitHub has Lok Sabha only, to 2019 (no MLAs, no 2024). The close-election test matches seats by name, so seats redrawn in 1976 and 2008 are left out of next-election matches.
 - The cycle tools from Time-Cycles (spectral tests, turning points) weren't carried over; `shared/` keeps general-purpose tests.

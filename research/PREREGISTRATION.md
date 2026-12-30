@@ -270,6 +270,86 @@ Reported next to the ERA5 result; it does not replace it. If the two disagree in
 prices are descriptive only (latest Udaipur and Rajasthan prices; the API gives one day at a time, so a series is logged
 weekly from the first keyed build).
 
+### R · Verdict-risk backlog [registered in 0103c25, before any of these were run]
+
+General rule for this block: where a stricter method is the fairer test of an **existing** claim, it replaces the old
+test in that page's Holm family and the old number stays in the claim's evidence line. A changed verdict is logged on
+*What changed* and in the pull request with a before/after table.
+
+**R1 · Close-election regression discontinuity (Anti-Incumbency #4).** New claim, joins the page's Holm family:
+"A party that barely wins a seat is less likely to win it next time." Units: the top two parties in each Lok Sabha seat
+at election t; running variable = the party's vote-share margin over the other (+ for the winner, − for the runner-up);
+outcome = the same party wins the same seat (state + constituency name) at t+1. Pairs crossing a delimitation
+(1971→1977 and 2004→2009) and the small 1985/1992 polls are excluded. Estimate: local linear fit on each side within
+±5 points (uniform kernel); effect = jump at 0. Interval and p from 2,000 bootstrap resamples of seats (cluster =
+seat), two-sided. Holds up: p < 0.05 after Holm and the effect ≤ −5 points; a positive jump is "Doesn't hold".
+Bandwidths 2.5 and 10 points are shown as sensitivity, not tested. Secondary, descriptive: the same design for the
+*candidate* (does a candidate who barely won stand and win again?). Prediction: a negative party jump (as in Uppal 2009).
+
+**R2 · CPI-adjusted food prices (Monsoon #7).** Each commodity index is deflated by India's consumer price index
+(World Bank FP.CPI.TOTL, annual, log-interpolated to months at mid-year) before the food-year change is taken.
+The rain → price claims (`mo-food`, `mo-onion`, `mo-pulse`, `mo-rj-food`) are re-tested on these real prices, which
+replace nominal prices in the Holm family; the nominal correlation stays in each evidence line. Same effect bar (r ≤ −0.3).
+Prediction: verdicts unchanged or weaker (inflation swings were already partly handled by the neighbourhood version).
+
+**R3 · Elo-adjusted home edge (Cricket #5).** For each decided match with a home side, the home side's pre-match Elo
+win probability (ratings updated after each match, no home term, as in `analysis.elo`) is the expectation. Test:
+Poisson-binomial z of home wins vs that expectation, two-sided, pooled over Tests, ODIs, T20Is and IPL. This replaces
+the raw 50% test for `cr-home` in the cricket Holm family; effect bar: home wins exceed expectation by ≥ 3 points.
+Prediction: holds up (smaller than the raw edge).
+
+**R4 · Random notable deaths (Hype #3, #4).** Sample: Wikidata humans (Q5) with a date of death between 1 Aug 2016 and
+30 Nov 2025, an English Wikipedia article and ≥ 40 sitelinks (queried half-year by half-year). From that list, sorted
+by Wikidata id, 60 people are drawn with a seed fixed from the words "hype deaths random". The spike day is the
+highest day within 0–3 days of the recorded death date (not the article's highest day ever). Same windows and
+statistics as the published test (`hy-deaths`: lasting rise, sign test; `hy-fade`: spike size vs week-one share).
+People with < 400 days before or < 370 days after in the data are dropped. The random sample **replaces** the
+hand-picked list as the primary test for both claims; the hand-picked result stays as a secondary line.
+Prediction: lasting rise smaller than in the hand-picked list.
+
+**R5 · Matched songs weighted by year (Pop #5).** Each matched song gets weight = (charting songs in its debut year
+and peak band) ÷ (matched songs in that year and band); peak bands 1–10, 11–40, 41–100. Weighted yearly medians
+replace plain medians for `po-sadder`, `po-louder`, `po-minor`, `po-shorter`. Rule: each claim's published verdict
+becomes the more cautious of the plain and the weighted versions (order: Holds up > Partly holds > Doesn't hold).
+
+**R6 · Chart life and Billboard's rules (Pop #6).** Billboard's recurrent rules remove older songs from the lower
+part of the chart, so `po-stickier` is re-run on **weeks in the top 25**, which those rules do not touch; same era
+test. Published verdict = the more cautious of the two versions. Descriptive split at the rule and method changes
+(Nov 1991 Nielsen SoundScan/BDS and recurrent rule; Feb 2005 digital sales; Feb 2013 streaming and YouTube).
+
+**R7 · Hot-hand thresholds (Cricket #6, could flip `cr-hot`).** Re-run the batter hot hand with "big" = 100 (Tests,
+ODIs) / 50 (T20s) and with each batter's own top 20% of innings, same within batter-year null. `cr-hot` changes from
+Doesn't hold to Partly holds only if **all** alternative thresholds give p < 0.05 after Holm across the alternatives.
+
+### A · Round 2 of the across-dashboard pages [registered in 0103c25]
+
+**A1 · A better negative control for the Hot Hand Atlas (idea 6).** The declustered-quake control failed and stays
+failed in RESULTS.md. Added beside it: **toss outcomes**, a physical coin flip. Units: each team's matches in a
+season, in date order (IPL, T20Is, ODIs, Tests pooled); "high" = won the toss; outcome = won the next toss; null =
+order shuffled within team-season, exactly the atlas's streak test. Its independence is guaranteed by the coin, not
+by a modelling step, and it shares the real schedule's structure. H6.1b: both positive controls detected (p < 0.01)
+**and** the toss control not (p > 0.05). If H6.1b passes, the atlas shows its streak verdicts under a "round 2"
+label next to the round-1 failure; if it fails, they stay withheld. The declustered-quake control is still run and shown.
+
+**A2 · A wider range for Udaipur's monsoon (idea 2).** The 30-year climatology caught only 59% of monsoons. Round-2
+method, added as a new ledger target (`udaipur-rain-v2`) beside the old one (which stays): a log-normal predictive
+interval from **all** monsoons since 1950 available at the time: exp(m ± t₀.₉,ₙ₋₁ · s · √(1 + 1/n)), where m and s are
+the mean and SD of log rain. Prediction: backtest coverage 70–90%. No other variant will be tried.
+
+### F · Locked 2027 Udaipur forecasts [registered in 0103c25; entries written to the ledger before 1 Jan 2027]
+
+**F1 · First 40 °C day (`udaipur-first40`).** Day of the year when ERA5 at Udaipur first reaches 40 °C (the heat
+dashboard's definition; a year with none by 30 June counts as day 182). Method: middle 80% of the last 30 years.
+Prediction: backtest coverage 70–90%.
+
+**F2 · Monsoon onset (`udaipur-onset`).** First day on or after 1 June when ERA5 rain at Udaipur is ≥ 1 mm and the
+five days from it total ≥ 25 mm, with no 10-day spell under 5 mm in the 30 days after (a farmer's "onset that sticks");
+31 August (day 243) if none. Method: middle 80% of the last 30 years. Prediction: coverage 70–90%. ERA5 smooths
+rain, so this is ERA5's onset, not IMD's declared date; the page says so.
+
+**F3 · Tourist-season interest.** Already on the ledger for 2027 (made 14 Dec 2026); left as it is, since the ledger
+holds one forecast per target and period.
+
 ---
 
 ## Deviations
@@ -295,3 +375,9 @@ weekly from the first keyed build).
   broader article. The rule was kept and the resolved title is shown on the page; dropping that one claim leaves the conclusion unchanged
   (checked; see research/RESULTS.md). A parsing bug that lost hyphenated phrases ("anti-incumbency", "wet-bulb") from the Ngram results was
   fixed. That was a code fix, not a choice of phrase.
+- **2026-12-29 · Idea 2, pooled coverage (before any round-2 backtest ran).** The pooled claim "our 80% ranges are honest" keeps the
+  round-1 targets only. The round-2 targets (A2, F1, F2) are judged one by one, so a new method can't rescue or sink the round-1 result.
+- **2026-12-30 · R6, degenerate measure.** Most charting songs never reach the top 25, so the yearly *median* of weeks in the top 25 is 0
+  in every year and the registered era test can't say anything (0 → 0). Changed to: the same era test on songs that reached the top 25
+  (peak ≤ 25), weeks spent in the top 25. Decided on seeing the zeros, before any comparison between eras could be read.
+

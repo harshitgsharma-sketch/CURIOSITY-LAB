@@ -14,6 +14,7 @@ from shared import page as P
 from shared import sources as S
 
 Z = F.Z80
+ROUND2 = ("udaipur-rain-v2", "udaipur-first40", "udaipur-onset")      # registered 2026-12-29 (round 2)
 
 
 # ------------------------------------------------------------------ observed series (one value per period)
@@ -44,6 +45,43 @@ def udaipur_rain():
     from projects.monsoon import UDAIPUR, point_rain
     mm, _ = point_rain([UDAIPUR], "udaipur")
     return mm.astype(float)
+
+
+def _udaipur_daily():
+    from projects.heat import data as HD
+    return HD.era5()
+
+
+def udaipur_first40():
+    """F1: day of the year ERA5 at Udaipur first reaches 40 °C; 182 (30 June) if it doesn't by then. Complete Jan–Jun years only."""
+    from projects.heat import complete_years
+    df = _udaipur_daily()
+    yrs = complete_years(df, "tmax", range(1, 7))
+    hot = df[(df["tmax"] >= 40) & (df.index.month <= 6)]
+    first = hot.groupby(hot.index.year).apply(lambda g: g.index.min().dayofyear)
+    return first.reindex(yrs).fillna(182).astype(float)
+
+
+def onset_day(rain, year):
+    """F2: first day from 1 June with >= 1 mm whose 5-day total >= 25 mm and no 10-day spell under 5 mm in the next 30 days;
+    day 243 (31 August) if none. rain: daily Series."""
+    r = rain[(rain.index >= f"{year}-06-01") & (rain.index <= f"{year}-10-31")].fillna(0)
+    v = r.values
+    last = int(np.flatnonzero(r.index <= pd.Timestamp(f"{year}-08-31"))[-1])
+    for i in range(last + 1):
+        if v[i] >= 1 and v[i:i + 5].sum() >= 25:
+            nxt = v[i + 1:i + 31]
+            spells = [nxt[j:j + 10].sum() for j in range(0, len(nxt) - 9)]
+            if spells and min(spells) >= 5:
+                return float(r.index[i].dayofyear)
+    return float(pd.Timestamp(f"{year}-08-31").dayofyear)
+
+
+def udaipur_onset():
+    from projects.heat import complete_years
+    df = _udaipur_daily()
+    yrs = [y for y in complete_years(df, "rain", [6, 7, 8, 9, 10])]
+    return pd.Series({y: onset_day(df["rain"], y) for y in yrs}, dtype=float)
 
 
 def oni_mam():
@@ -85,6 +123,16 @@ def reelection():
 
 
 # ------------------------------------------------------------------ methods (each sees only `past`)
+
+def lognormal_all(past):
+    """A2: log-normal predictive interval from every period so far, with the t-quantile and sqrt(1 + 1/n) for estimating
+    the mean and spread (the climatology's middle-80% range is too narrow for Udaipur's swings)."""
+    x = np.log(np.maximum(past.values.astype(float), 1))
+    n = len(x)
+    m, sd = float(x.mean()), float(x.std(ddof=1))
+    q = float(st.t.ppf(0.9, n - 1)) * sd * np.sqrt(1 + 1 / n)
+    return float(np.exp(m)), float(np.exp(m - q)), float(np.exp(m + q))
+
 
 def binomial_half(n_games):
     def f(past):
@@ -201,6 +249,18 @@ def targets():
               "method": climatology(), "method_name": "middle 80% of the last 30 monsoons", "bench": None,
               "pred": "coverage between 70% and 90%", "check": lambda h: 0.7 <= h["coverage"] <= 0.9, "period_word": "monsoon",
               "resolves": lambda p: f"{p}-10-15", "local": True})
+    T.append({"id": "udaipur-rain-v2", "starts": "06-01", "name": "Udaipur June–September rain (mm), round-2 method", "obs": rain, "fmt": "{:.0f} mm",
+              "method": lognormal_all, "method_name": "log-normal range from every monsoon since 1950, widened for small samples (round 2)", "bench": climatology(),
+              "pred": "coverage between 70% and 90%", "check": lambda h: 0.7 <= h["coverage"] <= 0.9, "period_word": "monsoon", "min_hist": 30,
+              "resolves": lambda p: f"{p}-10-15", "local": True})
+    T.append({"id": "udaipur-first40", "starts": "01-01", "name": "Udaipur's first 40 °C day (day of the year)", "obs": udaipur_first40(), "fmt": "day {:.0f}",
+              "method": climatology(), "method_name": "middle 80% of the last 30 years (ERA5; 182 = none by 30 June)", "bench": None,
+              "pred": "coverage between 70% and 90%", "check": lambda h: 0.7 <= h["coverage"] <= 0.9, "period_word": "year", "min_hist": 30,
+              "resolves": lambda p: f"{p}-07-15", "local": True})
+    T.append({"id": "udaipur-onset", "starts": "06-01", "name": "Udaipur monsoon onset that sticks (day of the year)", "obs": udaipur_onset(), "fmt": "day {:.0f}",
+              "method": climatology(), "method_name": "middle 80% of the last 30 monsoons (ERA5 rain; not IMD's declared date)", "bench": None,
+              "pred": "coverage between 70% and 90%", "check": lambda h: 0.7 <= h["coverage"] <= 0.9, "period_word": "monsoon", "min_hist": 30,
+              "resolves": lambda p: f"{p}-11-15", "local": True})
     T.append({"id": "udaipur-rain-enso", "name": "Udaipur monsoon rain, using spring El Niño (March–May ONI)", "obs": rain.loc[1951:], "fmt": "{:.0f} mm",
               "method": with_oni(oni), "method_name": "regression on March–May Niño index over the last 30 monsoons",
               "bench": climatology(), "pred": "no skill over climatology (spring predictability barrier)",
@@ -253,15 +313,17 @@ def build():
     # ---- per-target verdicts on the pre-registered hindcast hypotheses
     testable = [r for r in res if r["h"] and r["t"]["check"] is not None]
     claims = []
-    pooled_rows = [x for r in testable for x in r["rows"] if r["t"]["id"] not in ("udaipur-rain-enso",)]
-    n_targets = len([r for r in testable if r["t"]["id"] != "udaipur-rain-enso"])
+    # The pooled round-1 claim keeps its round-1 targets; round-2 targets are judged on their own (PREREGISTRATION, deviations 2026-12-29).
+    skip = ("udaipur-rain-enso",) + ROUND2
+    pooled_rows = [x for r in testable for x in r["rows"] if r["t"]["id"] not in skip]
+    n_targets = len([r for r in testable if r["t"]["id"] not in skip])
     k = int(sum(x["covered"] for x in pooled_rows))
     n = len(pooled_rows)
     pooled = k / n if n else np.nan
     p_pooled = float(st.binomtest(k, n, 0.8).pvalue) if n else np.nan
     v_pooled = "supported" if 0.7 <= pooled <= 0.9 else "not supported"
     claims.append(P.claim("fc-calibrated", "Our 80% forecast ranges are honest: they contain the outcome about 80% of the time",
-                          f"{'Yes' if v_pooled == 'supported' else 'No'}: backtested across {len(testable) - 1} targets, the ranges caught the real outcome "
+                          f"{'Yes' if v_pooled == 'supported' else 'No'}: backtested across {n_targets} targets, the ranges caught the real outcome "
                           f"{P.pct(pooled)} of the time ({k} of {n}); 70–90% counts as honest.",
                           f"Each forecast made with only the data available at the time; exact binomial test against 80%, {P.fmt_p(p_pooled)}.",
                           v_pooled, "How often the ranges caught the outcome", None,

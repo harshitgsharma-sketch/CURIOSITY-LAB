@@ -30,6 +30,31 @@ regenerate them on every build, so small differences after a data refresh are ex
 | 6 | Luck order IPL > T20I > ODI > Test | that order | 92%, 59%, 45%, 65% | No: Tests sit between T20Is and IPL |
 | 8 Heat | H8.1–H8.8, eight warming/wetting claims (one-sided) | all rise | Holds up: narrowing day–night gap, milder winters. Partly: earlier 40 °C days, humid heat. Doesn't hold: hotter summer afternoons, more scorching days, more erratic or heavier monsoon | 2 of 8 fully, 2 partly |
 
+## Round 2 (December 2026)
+
+Registered in `0103c25` before any of these were run; deviations are logged in PREREGISTRATION.md. Round 1's rows above are unchanged:
+a round-2 result sits beside a failure, it doesn't replace it.
+
+| Item | Hypothesis | Predicted | Result | Came true? |
+|---|---|---|---|---|
+| R1 Incumbency | close-election RD: does a narrow win help the party hold the seat? | negative jump | −8 points (−16 to +1), p = 0.07; −10 and −8 at 2.5- and 10-point windows | Right sign, not proven. New claim `in-rd`: Doesn't hold |
+| R2 Monsoon | food prices relative to CPI | verdicts unchanged or weaker | all-India p = 0.13 (nominal correlation −0.22 → real −0.24); Rajasthan p = 0.02 | Yes: no verdict changed |
+| R3 Cricket | home edge over pre-match Elo | holds up, smaller than raw | +8.1 points (z = 12.5) vs raw 58% | Holds up; not smaller than the raw edge |
+| R4 Hype | random notable deaths | lasting rise smaller than hand-picked | ×1.3 (×1.1–×1.7), 44 of 59 higher vs hand-picked ×1.2 | **No**: the random sample shows a slightly bigger, clearer rise. `hy-deaths` **Doesn't hold → Holds up** |
+| R4 | fade: bigger spikes fade faster | — | +0.17, p = 0.19 | Doesn't hold (as before) |
+| R5 Pop | matched songs weighted by year | verdicts unchanged | sadder, louder, minor, shorter all unchanged | Yes |
+| R6 Pop | chart life in the top 25 | — | 11.5 → 5.7 weeks, p < 0.001 (after a deviation: the registered top-25 median was all zeros) | `po-stickier` stays Doesn't hold (songs got less sticky) |
+| R7 Cricket | hot hand with other big-score definitions | — | 100/50: +0.0 runs (p = 0.49); own top 20%: +0.1 (p = 0.24) | `cr-hot` stays Doesn't hold |
+| A1 Atlas | coin-toss negative control | no streak | p = 0.94 on 17,018 team-tosses | **Yes**: streak verdicts published under round 2. Hit-makers Holds up; cricket momentum, monsoon runs Doesn't hold |
+| A2 Forecasts | log-normal range from all monsoons | coverage 70–90% | 81% over 47 monsoons (the 30-year range: 62% over the same years) | Yes |
+| F1 | first 40 °C day | coverage 70–90% | 70% over 47 years | Yes, at the edge |
+| F2 | monsoon onset that sticks | coverage 70–90% | 74% over 47 monsoons | Yes |
+
+The pooled round-1 forecast claim keeps its round-1 targets (68%, 115 of 168), as registered.
+
+**Locked 2027 forecasts for Udaipur** (ledger, made 29 December 2026): June–September rain 500 mm (303–828); first 40 °C day: day 117,
+about 27 April (day 97–131, 7 April–11 May); monsoon onset: day 196, about 15 July (day 172–243, 21 June–31 August). Already locked on 14 December: tourist-season interest for April 2027–March 2028, 1.05× (0.91–1.19).
+
 ## The five findings worth remembering
 
 1. **Udaipur's nights and winters are warming faster than its afternoons.** The day–night gap is shrinking (p = 0.003); winter nights

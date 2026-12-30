@@ -31,8 +31,8 @@ Before → after numbers for every change that moved a finding are on the site's
 | 2 | **Nervous nineties measured per run.** Batters slow down near 100, which lowers the per-run dismissal rate even if every ball is as risky as usual. Measure dismissals per ball faced (parser now records balls faced per 10-run band) | High | ✅ verdict unchanged (0.79× → 0.81×) |
 | 3 | **Clutch test is biased by selection.** Picking games with a close margin pulls them towards 50/50, so "favourites win fewer close games than ratings predict" is partly automatic. Add a test that doesn't suffer from it: does a team's close-finish record repeat next season? | High | ✅ correlation +0.06 (−0.14 to +0.24) |
 | 4 | **False precision in the latest IPL season.** A single 10-team season printed as "100% luck". Report it against coin flips (p-value) instead | High | ✅ |
-| 5 | **Home advantage vs team strength.** Pooled home win rate could reflect who plays at home most. Within-team home-vs-away tables are shown (10 of 11 full members better at home in ODIs); add an Elo-adjusted home edge | Medium | ⏳ (within-team ✅) |
-| 6 | **Big-score thresholds (50 / 30) are a choice.** Re-run the hot hand with 100 / 50 and with player-relative thresholds (top 20% of own innings) | Medium | ⏳ |
+| 5 | **Home advantage vs team strength.** Pooled home win rate could reflect who plays at home most. Within-team home-vs-away tables are shown (10 of 11 full members better at home in ODIs); add an Elo-adjusted home edge | Medium | ✅ R3: home sides win +8.1 points more than pre-match Elo predicts (z = 12.5); verdict unchanged (Holds up) |
+| 6 | **Big-score thresholds (50 / 30) are a choice.** Re-run the hot hand with 100 / 50 and with player-relative thresholds (top 20% of own innings) | Medium | ✅ R7: 100 / 50 gives +0.0 runs (p = 0.49), own top 20% +0.1 (p = 0.24); still Doesn't hold |
 | 7 | **Wicket clustering mixes two stories.** "One brings two" and "new batters are vulnerable / play themselves in" give the same signal. Split by batting position of the incoming batter (top order vs tail) | Medium | ⏳ |
 | 8 | **Luck share in internationals depends on the schedule.** Strong teams play each other more in some years. Re-weight by opponent (simulate from schedule-aware Elo talents) | Medium | ⏳ |
 | 9 | **Impact Player rule has only 4 post-rule seasons.** p from 126 season splits; the smallest possible p is 0.008, and Holm needs more. Re-check each season; add the 2024 SA20/ILT20 (no rule) as extra controls if Cricsheet adds them | Medium | ⏳ |
@@ -52,8 +52,8 @@ Before → after numbers for every change that moved a finding are on the site's
 |---|-------------|----------|--------|
 | 1 | **Weekend test was two-sided and ran the wrong way.** Weekends are slightly *busier* overall; only desktop drops. Make the test one-sided in the claim's direction and show desktop vs mobile | High | ✅ verdict changed: Partly holds → Doesn't hold |
 | 2 | **Anniversary effect needs a placebo.** Run the identical test 100 days later | High | ✅ placebo ×0.98 (no bump) |
-| 3 | **Death list chosen with hindsight.** Famous deaths are picked because they spiked; a random sample of notable deaths (Wikidata date of death) would be fairer | Medium | ⏳ |
-| 4 | **Spike = highest day** can pick a non-death event for long-lived celebrities; use known death dates from Wikidata | Medium | ⏳ |
+| 3 | **Death list chosen with hindsight.** Famous deaths are picked because they spiked; a random sample of notable deaths (Wikidata date of death) would be fairer | Medium | ✅ R4: 60 people drawn at random from 1,031 Wikidata deaths (2016–2025). Lasting rise ×1.3, higher for 44 of 59: **Doesn't hold → Holds up**. Hand-picked list kept as a secondary line (×1.2, 20 of 33) |
+| 4 | **Spike = highest day** can pick a non-death event for long-lived celebrities; use known death dates from Wikidata | Medium | ✅ R4: the spike is the highest day within 0–3 days of the Wikidata death date |
 | 5 | Wikipedia-wide traffic drift (apps, AI answers) is divided out with the aggregate series; check with a matched set of living people instead | Medium | ⏳ |
 | 6 | Hype cycle shapes are descriptive only; a fair test would need a defined null (e.g. random-walk attention) | Low | ⏳ |
 
@@ -99,8 +99,8 @@ Before → after numbers for every change that moved a finding are on the site's
 | 2 | **Songs within a year aren't independent.** Era tests reshuffle whole years; trend tests shuffle 5-year blocks | High | ✅ |
 | 3 | **Untested explanation in wording** (album weeks flooding the chart) replaced with a measured count | High | ✅ |
 | 4 | Remastering makes old songs louder on Spotify, shrinking the loudness gap; use original-release loudness where available | Medium | ⛔ |
-| 5 | Audio match rate is lower for 1950s–60s songs; check results on matched songs only, weighted by year | Medium | ⏳ |
-| 6 | Billboard's recurrent rules (removing old songs) changed in 1991 and later; split chart-life results at each rule change | Medium | ⏳ |
+| 5 | Audio match rate is lower for 1950s–60s songs; check results on matched songs only, weighted by year | Medium | ✅ R5: weighted by year and chart peak; sadder, louder, minor and shorter all unchanged (Holds up) |
+| 6 | Billboard's recurrent rules (removing old songs) changed in 1991 and later; split chart-life results at each rule change | Medium | ✅ R6: weeks in the top 25 for songs that reached it, 11.5 → 5.7 (p < 0.001); same verdict. Rule-change split shown as a table |
 | 7 | Spotify's audio-features API is closed to new apps, so songs after 2021 have no features | Low | ⛔ |
 
 ## Dashboard 7 · Word Weather (Google Books Ngram)
@@ -136,7 +136,7 @@ Before → after numbers for every change that moved a finding are on the site's
 | 4 | "No" for correlations whose interval includes zero → "Uncertain" | High | ✅ |
 | 5 | Use IMD's official subdivision rainfall and Agmarknet mandi prices (data.gov.in key). Code ready (K4: IMD checks ERA5; Udaipur mandi prices logged weekly); runs once `DATA_GOV_IN_KEY` is set | Medium | ⛔ → waiting for the owner's key |
 | 6 | Crop-specific rain: kharif-region rain for rice and pulses, Maharashtra/Karnataka rain for onions | Medium | ⏳ |
-| 7 | Adjust for overall CPI so results reflect relative food prices | Medium | ⏳ |
+| 7 | Adjust for overall CPI so results reflect relative food prices | Medium | ✅ R2: prices divided by India's CPI. All-India staples p = 0.13 (Doesn't hold, as before); Rajasthan p = 0.02 (Partly holds, as before) |
 
 ## Dashboard 10 · Anti-Incumbency Index (TCPD Lok Dhaba, Lok Sabha)
 
@@ -145,7 +145,7 @@ Before → after numbers for every change that moved a finding are on the site's
 | 1 | **Seat strength mixed into the incumbency effect.** Compare within seats the party already holds: sitting MP vs new face | High | ✅ +24 → +9 points (still an advantage) |
 | 2 | **Party waves.** Every group comparison is made within party-state-election (or state-election) groups, with label shuffles inside them | High | ✅ |
 | 3 | **Takeaway misread the gap** ("about as often" for +24 points); generated from the verdicts now | High | ✅ |
-| 4 | Ticket denial is itself selective (parties drop MPs likely to lose); a close-election regression-discontinuity design would remove that bias | Medium | ⏳ |
+| 4 | Ticket denial is itself selective (parties drop MPs likely to lose); a close-election regression-discontinuity design would remove that bias | Medium | ✅ R1: new claim `in-rd`: narrow winners re-won the seat 8 points less often than narrow losers (−16 to +1), p = 0.07: Doesn't hold |
 | 5 | Constituency names changed with the 2008 delimitation; use TCPD's constituency IDs for seat matching | Medium | ⏳ |
 | 6 | State assemblies (MLAs) — where anti-incumbency is usually claimed — and the 2024 election need Lok Dhaba's download service | Medium | ⛔ |
 
@@ -164,9 +164,14 @@ Before → after numbers for every change that moved a finding are on the site's
   logged there under *Deviations*. Results, including failures, are in `research/RESULTS.md`.
 - **Atlas control failed.** Declustered earthquakes still show streaks, so all streak verdicts are withheld (Can't be tested). The test is
   calibrated on synthetic streak-free data; the likely fault is residual aftershock clustering in the control.
+  ✅ Round 2 (A1): a coin-toss negative control (does winning the toss predict winning the next toss?) found no streak (p = 0.94), so the
+  streak verdicts are now published under a "round 2" label: hit-makers' streaks Holds up; cricket momentum and monsoon runs Doesn't hold.
+  The round-1 quake control is still shown as failed.
 - **Robustness covers 22 claims, not all.** Claims chosen for coverage across dashboards and verdicts; five 'Partly holds' claims were
   added before their results were seen (logged deviation). Only 5 'Partly holds' claims leaves H4.2 underpowered.
 - **Myth Matrix measures talk, not belief.** One phrase and one Wikipedia article per claim, fixed in advance. Following redirects mapped
   "Anti-defection law" to the broader "Parliamentary system"; dropping it leaves the conclusion unchanged.
 - **Forecasts.** Ranges come from simple, stated methods so that they can be audited; the backtests show where they fall short (Udaipur
   rain ranges too narrow; satellite trend worse than persistence).
+  ✅ Round 2 (A2, F1, F2): a log-normal range from every monsoon since 1950 catches 81% of monsoons in backtest (the old 30-year range: 62%
+  over the same years); new targets for Udaipur's first 40 °C day (70%) and monsoon onset (74%). 2027 forecasts are locked in the ledger.

@@ -66,6 +66,17 @@ def world_quakes(df, declustered):
     return full
 
 
+def world_toss(M):
+    """Round-2 negative control (pre-registered A1): toss outcomes, a physical coin flip. One row per team per match,
+    in date order within team-season (all formats pooled); 1 = won the toss."""
+    s = M[M["toss_winner"].notna()].sort_values("date")
+    rows = []
+    for m in s[["team1", "team2", "toss_winner", "date", "year"]].itertuples(index=False):
+        for team in (m.team1, m.team2):
+            rows.append({"unit": f"{team}|{m.year}", "date": m.date, "won": float(m.toss_winner == team)})
+    return pd.DataFrame(rows).sort_values(["unit", "date"], kind="stable").reset_index(drop=True)
+
+
 def world_monsoon():
     from projects.monsoon import monsoon_rain
     r = monsoon_rain()
@@ -161,7 +172,14 @@ def build():
     # Days are consecutive only where no data are missing; streak_excess compares neighbours in the series, so gaps
     # (dropped by dropna) make a few 'next days' later days. That can only weaken persistence, so the control stays conservative.
 
-    control_ok = W["quakes_raw"]["p"] < 0.01 and W["smog"]["p"] < 0.01 and W["quakes_main"]["p"] > 0.05
+    tz = world_toss(M)
+    W["toss"] = run_streak(tz["won"].values, tz["unit"].values, tz["won"].values > 0, tz["unit"].values, "toss")
+    W["toss"]["detail"] = f"{len(tz):,} team-tosses in {tz['unit'].nunique():,} team-seasons (all formats); a coin decides"
+
+    control_ok1 = W["quakes_raw"]["p"] < 0.01 and W["smog"]["p"] < 0.01 and W["quakes_main"]["p"] > 0.05      # round 1 (idea 6, H6.1)
+    control_ok2 = W["quakes_raw"]["p"] < 0.01 and W["smog"]["p"] < 0.01 and W["toss"]["p"] > 0.05            # round 2 (A1, H6.1b)
+    control_ok = control_ok1 or control_ok2
+    round_word = "" if control_ok1 else " (round 2: published on the coin-toss control; the round-1 control still fails)" if control_ok2 else ""
 
     # ---- luck shares
     luck = {c: A.luck(M, c) for c in A.COMPS}
@@ -203,19 +221,19 @@ def build():
         P.claim("at-momentum", "IPL teams ride winning streaks (momentum)",
                 (f"{slead('teams')}: after a win, a team's next result beats its pre-match odds by "
                  f"{W_['teams']['excess']:+.3f} more than in shuffled seasons (0 = no momentum; +0.05 would be 5 points of win probability)."),
-                f"{W_['teams']['detail']}; one-sided {P.fmt_p(W_['teams']['p'])}.", v["teams"], "One streak test, seven worlds", None,
+                f"{W_['teams']['detail']}; one-sided {P.fmt_p(W_['teams']['p'])}.{round_word}", v["teams"], "One streak test, eight worlds", None,
                 {"kind": "p", "value": W_["teams"]["p"], "adj": adj["teams"]},
                 null=P.null_world(W_["teams"]["null"], W_["teams"]["effect"], "greater", "next-match result vs odds after a win")),
         P.claim("at-artists", "Hit-makers have hot streaks: one top-10 hit makes the next more likely",
                 (f"{slead('artists')}: after a top-10 hit, an act's next charting song reaches the top 10 "
                  f"{W_['artists']['excess'] * 100:+.1f} points more often than when the act's songs from the same decade are shuffled."),
-                f"{W_['artists']['detail']}; one-sided {P.fmt_p(W_['artists']['p'])}. Liu et al. (Nature, 2018) found hot streaks in artistic careers.",
-                v["artists"], "One streak test, seven worlds", None, {"kind": "p", "value": W_["artists"]["p"], "adj": adj["artists"]},
+                f"{W_['artists']['detail']}; one-sided {P.fmt_p(W_['artists']['p'])}. Liu et al. (Nature, 2018) found hot streaks in artistic careers.{round_word}",
+                v["artists"], "One streak test, eight worlds", None, {"kind": "p", "value": W_["artists"]["p"], "adj": adj["artists"]},
                 null=P.null_world(W_["artists"]["null"], W_["artists"]["effect"], "greater", "chance the next song is top-10, after a top-10 hit (vs own mean)")),
         P.claim("at-monsoon-runs", "Good monsoons come in runs",
                 (f"{slead('monsoon')}: after an above-normal monsoon, the next one is "
                  f"{W_['monsoon']['excess'] * 100:+.1f} points of rain wetter than chance ordering gives."),
-                f"{W_['monsoon']['detail']}; one-sided {P.fmt_p(W_['monsoon']['p'])}.", v["monsoon"], "One streak test, seven worlds", None,
+                f"{W_['monsoon']['detail']}; one-sided {P.fmt_p(W_['monsoon']['p'])}.{round_word}", v["monsoon"], "One streak test, eight worlds", None,
                 {"kind": "p", "value": W_["monsoon"]["p"], "adj": adj["monsoon"]}, tags=["india"]),
         P.claim("at-formats", "The shorter the cricket, the bigger the luck",
                 (f"{'Yes' if v['order'] == 'supported' else 'Roughly' if v['order'] == 'mixed' else 'No'}: luck shares are IPL {pct(shares[0])}, T20Is {pct(shares[1])}, "
@@ -244,10 +262,11 @@ def build():
             ("Monsoon (all-India)", "monsoon", "after a wet year, next year"),
             ("Earthquakes, aftershocks in (control +)", "quakes_raw", "after an M6+ month, next month"),
             ("Delhi smog (control +)", "smog", "after a severe day, next day"),
-            ("Earthquakes, aftershocks out (control −)", "quakes_main", "after an M6+ month, next month")]
+            ("Earthquakes, aftershocks out (control −, round 1)", "quakes_main", "after an M6+ month, next month"),
+            ("Coin tosses (control −, round 2)", "toss", "after winning a toss, next toss")]
     zs = [float(np.clip(W[k]["z"], -4, 12)) for _, k, _ in rows]
     panels = [P.key(P.chart(
-        "One streak test, seven worlds",
+        "One streak test, eight worlds",
         "How far the outcome after a 'high' beats the unit's own average, in standard deviations of the shuffled worlds (z). Beyond the dotted lines "
         "(±1.96) is unusual for chance. The controls show the method works: aftershocks and smog persistence are real streaks and are found; removing aftershocks "
         "makes the earthquake streak vanish.",
@@ -272,7 +291,10 @@ def build():
         {"xaxis": {"tickformat": ".0%", "range": [0, 1.1]}, "yaxis": {"autorange": "reversed"}, "showlegend": False, "margin": {"l": 140}}, wide=True)))
     panels.append(P.method(P.note("The method check", f"""<p>Before trusting a streak test anywhere, it must pass three checks fixed in advance:
 earthquake aftershocks must show as a streak ({P.fmt_p(W['quakes_raw']['p'])}), so must Delhi's smog spells ({P.fmt_p(W['smog']['p'])}), and once aftershocks are removed the
-earthquake streak must vanish ({P.fmt_p(W['quakes_main']['p'])}). Result: <b>{'passed' if control_ok else 'failed — streak verdicts are withheld'}</b>.</p>
+earthquake streak must vanish ({P.fmt_p(W['quakes_main']['p'])}). Round-1 result: <b>{'passed' if control_ok1 else 'failed'}</b>.</p>
+<p><b>Round 2 (pre-registered A1).</b> A negative control whose independence comes from a coin rather than from a modelling step: does a team that wins the toss
+win the next toss more often? Same statistic, same within-team-season shuffle, on the real fixture list ({W['toss']['detail']}): {P.fmt_p(W['toss']['p'])}.
+Rule fixed in advance: positives found and the toss control not. Result: <b>{'passed — streak verdicts are published under round 2' if control_ok2 else 'failed — streak verdicts stay withheld'}</b>.</p>
 <p><b>Is the test itself biased?</b> On {calib['n']} synthetic worlds with no streaks at all (rates that drift between eras but never depend on the last outcome),
 it gave p &lt; 0.05 in {calib['p05']:.1%} of them and p &lt; 0.01 in {calib['p01']:.1%} — about what a fair test should (5% and 1%). So a failed control points at the
 control, not the test: Gardner–Knopoff declustering removes aftershocks inside fixed space-time windows, but big quakes also trigger independent-looking
@@ -287,7 +309,7 @@ or decade's overall rate. Holm correction across the five substantive tests (the
              "art_luck": "Acts differ beyond chance"}
     panels.append(P.tests_table(names, fam, adj, v))
     held = [c for c in claims if c["verdict"] == "supported"]
-    takeaway = (f"The same streak test finds real streaks where physics guarantees them (aftershocks, smog spells) and none where they're removed. "
+    takeaway = (f"The same streak test finds real streaks where physics guarantees them (aftershocks, smog spells) and none in coin tosses{round_word}. "
                 f"In people's games it finds: IPL momentum — {'yes' if v['teams'] == 'supported' else 'no'}; hit-maker hot streaks — "
                 f"{'yes' if v['artists'] == 'supported' else 'not proven' if v['artists'] == 'mixed' else 'no'}.") if control_ok else \
         ("The streak test passed a calibration check but failed one of its own pre-registered controls (declustered earthquakes still cluster), so streak verdicts are "
@@ -300,6 +322,6 @@ or decade's overall rate. Holm correction across the five substantive tests (the
                              "<ul><li>Rajasthan Royals' seasons are on <a href='dashboard.html?id=cricket'>Luck or Skill?</a>; here the question is whether any IPL team "
                              "carries a win into the next match.</li></ul>", f"{len(held)} of {len(claims)} cross-world claims hold up."),
             "status": P.status_of(claims), "headline": P.summary_html(claims), "takeaway": takeaway,
-            "evidence": f"Seven worlds, one statistic; method controls {'passed' if control_ok else 'failed'}; Holm across {len(fam)} tests.",
+            "evidence": f"Eight worlds, one statistic; round-1 controls {'passed' if control_ok1 else 'failed'}, round-2 controls {'passed' if control_ok2 else 'failed'}; Holm across {len(fam)} tests.",
             "sources": "Cricsheet; Billboard Hot 100 (UT Data); USGS ComCat; OpenAQ archive; ERA5 via Open-Meteo; TCPD Lok Dhaba.",
-            "panels": panels, "claims": claims, "now": [], "controls_ok": control_ok}
+            "panels": panels, "claims": claims, "now": [], "controls_ok": control_ok, "controls_round1": control_ok1, "controls_round2": control_ok2}

@@ -89,5 +89,44 @@
   "hi": 0.664182,
   "resolves_after": "2029-06-15",
   "outcome": null
+ },
+ {
+  "target": "udaipur-rain-v2",
+  "name": "Udaipur June–September rain (mm), round-2 method",
+  "period": 2027,
+  "made_on": "2026-12-29",
+  "data_to": "2026",
+  "method": "log-normal range from every monsoon since 1950, widened for small samples (round 2)",
+  "point": 500.423877,
+  "lo": 302.592289,
+  "hi": 827.595631,
+  "resolves_after": "2027-10-15",
+  "outcome": null
+ },
+ {
+  "target": "udaipur-first40",
+  "name": "Udaipur's first 40 °C day (day of the year)",
+  "period": 2027,
+  "made_on": "2026-12-29",
+  "data_to": "2026",
+  "method": "middle 80% of the last 30 years (ERA5; 182 = none by 30 June)",
+  "point": 117.0,
+  "lo": 97.0,
+  "hi": 131.4,
+  "resolves_after": "2027-07-15",
+  "outcome": null
+ },
+ {
+  "target": "udaipur-onset",
+  "name": "Udaipur monsoon onset that sticks (day of the year)",
+  "period": 2027,
+  "made_on": "2026-12-29",
+  "data_to": "2026",
+  "method": "middle 80% of the last 30 monsoons (ERA5 rain; not IMD's declared date)",
+  "point": 195.5,
+  "lo": 172.4,
+  "hi": 243.0,
+  "resolves_after": "2027-11-15",
+  "outcome": null
  }
 ]

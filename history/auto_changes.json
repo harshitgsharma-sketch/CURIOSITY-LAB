@@ -1,1 +1,50 @@
-[]
+[
+ {
+  "date": "2026-12-30",
+  "claim_id": "hy-deaths",
+  "project": "hype",
+  "verdict": "supported",
+  "change": "A famous death leaves interest permanently higher: from 'Doesn't hold' to 'Holds up'",
+  "before": "No: six to twelve months after the spike, views run ×1.2 the year-before level (95% range ×1.0–×1.6), after allowing for Wikipedia's overall traffic trend.",
+  "after": "Yes: six to twelve months after the spike, views run ×1.3 the year-before level (95% range ×1.1–×1.7), after allowing for Wikipedia's overall traffic trend.",
+  "anchor": "after-the-spike--does-attention-stay",
+  "why": "Automatic: logged in a build that also changed the analysis code, so the change may come from the method rather than new data. See this date's commit for what changed.",
+  "auto": true
+ },
+ {
+  "date": "2026-12-30",
+  "claim_id": "at-momentum",
+  "project": "atlas",
+  "verdict": "not supported",
+  "change": "IPL teams ride winning streaks (momentum): from 'Can't be tested' to 'Doesn't hold'",
+  "before": "Withheld — the method failed its own check, so this is exploratory only. The numbers: after a win, a team's next result beats its pre-match odds by -0.023 more than in shuffled seasons (0 = no momentum; +0.05 would be 5 points of win probability).",
+  "after": "No: after a win, a team's next result beats its pre-match odds by -0.023 more than in shuffled seasons (0 = no momentum; +0.05 would be 5 points of win probability).",
+  "anchor": "one-streak-test--eight-worlds",
+  "why": "Automatic: logged in a build that also changed the analysis code, so the change may come from the method rather than new data. See this date's commit for what changed.",
+  "auto": true
+ },
+ {
+  "date": "2026-12-30",
+  "claim_id": "at-artists",
+  "project": "atlas",
+  "verdict": "supported",
+  "change": "Hit-makers have hot streaks: one top-10 hit makes the next more likely: from 'Can't be tested' to 'Holds up'",
+  "before": "Withheld — the method failed its own check, so this is exploratory only. The numbers: after a top-10 hit, an act's next charting song reaches the top 10 +4.5 points more often than when the act's songs from the same decade are shuffled.",
+  "after": "Yes: after a top-10 hit, an act's next charting song reaches the top 10 +4.6 points more often than when the act's songs from the same decade are shuffled.",
+  "anchor": "one-streak-test--eight-worlds",
+  "why": "Automatic: logged in a build that also changed the analysis code, so the change may come from the method rather than new data. See this date's commit for what changed.",
+  "auto": true
+ },
+ {
+  "date": "2026-12-30",
+  "claim_id": "at-monsoon-runs",
+  "project": "atlas",
+  "verdict": "not supported",
+  "change": "Good monsoons come in runs: from 'Can't be tested' to 'Doesn't hold'",
+  "before": "Withheld — the method failed its own check, so this is exploratory only. The numbers: after an above-normal monsoon, the next one is +1.1 points of rain wetter than chance ordering gives.",
+  "after": "No: after an above-normal monsoon, the next one is +1.1 points of rain wetter than chance ordering gives.",
+  "anchor": "one-streak-test--eight-worlds",
+  "why": "Automatic: logged in a build that also changed the analysis code, so the change may come from the method rather than new data. See this date's commit for what changed.",
+  "auto": true
+ }
+]

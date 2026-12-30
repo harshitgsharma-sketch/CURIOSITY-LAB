@@ -106,6 +106,20 @@ def home(M, since=None):
     return out
 
 
+def home_elo(M, p1):
+    """Pre-registered R3: home wins against the home side's pre-match Elo probability (ratings carry no home term),
+    pooled over formats. Removes the worry that strong teams simply play more home games."""
+    s = M.assign(p1=p1)
+    s = s[s["decided"] & s["home"].isin(["team1", "team2"]) & s["p1"].notna()]
+    is1 = (s["home"] == "team1").values
+    home_team = np.where(is1, s["team1"], s["team2"])
+    q = np.where(is1, s["p1"], 1 - s["p1"])
+    won = (s["win_team"].values == home_team).astype(float)
+    k, e, z, p = T.poisson_binomial_z(won, q)
+    by = {c: (float(won[(s["comp"] == c).values].mean()), float(q[(s["comp"] == c).values].mean())) for c in COMPS if (s["comp"] == c).any()}
+    return {"n": len(s), "rate": float(won.mean()), "expected": float(q.mean()), "excess": float((k - e) / len(s)), "z": z, "p": p, "by": by}
+
+
 def home_by_team(M, comp, teams, min_n=10):
     """Each team's win% at home vs away (decided, non-neutral matches)."""
     s = M[(M["comp"] == comp) & M["decided"] & M["home"].isin(["team1", "team2"])]
@@ -210,7 +224,10 @@ def season_luck_ci(M, year, n_sim=4000, seed_label="ipl-season"):
 
 # ------------------------------------------------------------------ 4. hot hand
 
-def hot_hand(B, M, comps, n_perm=1000, min_inn=20, block="player"):
+BIG_HIGH = {"Tests": 100, "ODIs": 100, "T20Is": 50, "IPL": 50}     # pre-registered R7 alternative thresholds
+
+
+def hot_hand(B, M, comps, n_perm=1000, min_inn=20, block="player", big=None):
     """After a big score, does a batter's next innings beat his own average?
 
     comps: one competition or a list (pooled; each batter-format is its own career).
@@ -226,7 +243,11 @@ def hot_hand(B, M, comps, n_perm=1000, min_inn=20, block="player"):
     runs = b["runs"].values.astype(float)
     car = b["career"].values
     resid = runs - b.groupby("career")["runs"].transform("mean").values
-    thr = b["comp"].map(BIG).values
+    if big == "own":      # each batter's own top 20% of innings in that format (R7)
+        thr = b.groupby("career")["runs"].transform(lambda x: x.quantile(0.8)).values
+        thr = np.maximum(thr, 1.0)
+    else:
+        thr = b["comp"].map(big or BIG).values
     same_next = np.r_[car[1:] == car[:-1], False]
     blocks = pd.factorize(car if block == "player" else (b["career"] + "|" + b["date"].dt.year.astype(str)).values)[0]
 
@@ -236,7 +257,7 @@ def hot_hand(B, M, comps, n_perm=1000, min_inn=20, block="player"):
         return float(nxt[big].mean()), int(big.sum())
 
     obs, n_big = stat(runs, resid)
-    rng = np.random.default_rng(T.seed_for("hot", *comps, block))
+    rng = np.random.default_rng(T.seed_for("hot", *comps, block, *([] if big is None else [str(big)[:8]])))
     null = np.empty(n_perm)
     for j in range(n_perm):
         o = T.shuffle_within(blocks, rng)

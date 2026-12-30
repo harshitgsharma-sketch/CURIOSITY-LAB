@@ -57,11 +57,30 @@ def resolutions(res):
             "last": jan[jan["year"] == jan["year"].max()]}
 
 
-def deaths(series, agg):
+def random_deaths(k=60):
+    """Pre-registered R4: 60 people drawn at random from Wikidata's notable deaths (sorted by id, fixed seed).
+    Returns ({title: series}, {title: date of death}, size of the sampling frame)."""
+    frame = D.notable_deaths()
+    rng = np.random.default_rng(T.seed_for("hype deaths random"))
+    pick = frame.iloc[np.sort(rng.choice(len(frame), size=min(k, len(frame)), replace=False))]
+    series = D.load_group(list(pick["title"]))
+    return series, dict(zip(pick["title"], pick["died"])), len(frame)
+
+
+def deaths(series, agg, died=None):
+    """died: {title: date of death}. With it, the spike is the highest day 0-3 days after the death (R4); without it,
+    the article's highest day (the hand-picked list's original rule)."""
     rows = []
     for t, s in series.items():
         s = s.fillna(0)
-        peak = s.idxmax()
+        if died is not None:
+            d0 = pd.Timestamp(died[t])
+            win = s[(s.index >= d0) & (s.index <= d0 + pd.Timedelta(days=3))]
+            if win.empty:
+                continue
+            peak = win.idxmax()
+        else:
+            peak = s.idxmax()
         if (peak - s.index[0]).days < 400 or (s.index[-1] - peak).days < 370:
             continue
         w = lambda a, b, x: x[(x.index >= peak + pd.Timedelta(days=a)) & (x.index < peak + pd.Timedelta(days=b))].mean()
@@ -128,7 +147,9 @@ def build():
     wk = weekend(agg)
     wk_d, wk_m = weekend(agg_desk), weekend(agg_mob)
     rs = resolutions(res)
-    dd = deaths(dth, agg)
+    dd_hand = deaths(dth, agg)                       # the original hand-picked list, now a secondary line
+    rnd, died, frame_n = random_deaths()
+    dd = deaths(rnd, agg, died)                       # R4: a random sample of notable deaths is the primary test
     an = anniversaries(ann)
     an_placebo = anniversaries(ann, shift=100)
     bb = buzz(bz)
@@ -173,12 +194,14 @@ def build():
         P.claim("hy-deaths", "A famous death leaves interest permanently higher",
                 f"{P.LEAD[v['deaths']]}: six to twelve months after the spike, views run ×{dd['mean']:.1f} the year-before level "
                 f"(95% range ×{dd['lo']:.1f}–×{dd['hi']:.1f}), after allowing for Wikipedia's overall traffic trend.",
-                f"Higher afterwards for {dd['k']} of {dd['n']} people ({P.fmt_p(dd['p'])}).",
+                f"Higher afterwards for {dd['k']} of {dd['n']} people drawn at random from {frame_n:,} notable deaths on Wikidata, 2016–2025 ({P.fmt_p(dd['p'])}; pre-registered R4). "
+                f"The earlier hand-picked list of famous deaths: ×{dd_hand['mean']:.1f}, higher for {dd_hand['k']} of {dd_hand['n']}.",
                 v["deaths"], "After the spike: does attention stay?", None, {"kind": "p", "value": dd["p"], "adj": adj["deaths"]}),
         P.claim("hy-fade", "Bigger spikes fade faster",
                 f"{P.LEAD[v['fade']] if dd['fade_r'] > 0 else 'No'}: correlation between spike size and the share of attention in the first week is {dd['fade_r']:+.2f} "
                 f"(95% range {dd['fade_lo']:+.2f} to {dd['fade_hi']:+.2f}). Typically {P.pct(dd['week1'])} of a death's first-year extra views come in week one.",
-                f"{dd['n']} death spikes; rank correlation, permutation {P.fmt_p(dd['fade_p'])}.",
+                f"{dd['n']} death spikes from a random sample of notable deaths; rank correlation, permutation {P.fmt_p(dd['fade_p'])}. "
+                f"Hand-picked list: {dd_hand['fade_r']:+.2f}.",
                 v["fade"], "How fast does a spike fade?", None, {"kind": "corr", "value": dd["fade_r"], "lo": dd["fade_lo"], "hi": dd["fade_hi"]}),
         P.claim("hy-anniv", "Interest in historic events returns on the anniversary",
                 f"{P.LEAD[v['anniv']]}: on the anniversary itself, articles get ×{an['median']:.1f} the views of the weeks around it (median).",
@@ -257,12 +280,12 @@ def build():
     df = dd["df"]
     panels.append(P.key(P.chart(
         "After the spike: does attention stay?",
-        "Each bar: views 6–12 months after a death ÷ views in the year before (minus a month), divided by the same ratio for all of Wikipedia "
+        "Each bar, one person drawn at random from Wikidata's notable deaths: views 6–12 months after the death ÷ views in the year before (minus a month), divided by the same ratio for all of Wikipedia "
         "(overall traffic has been drifting). Above 1 = a lasting rise in interest.",
         [P.bars([NICE(t) for t in df["title"]], P.ys(np.exp(df["lr"].values), 3), "After ÷ before", "--accent", horizontal=True,
                 hover="%{y}: ×%{x:.1f}<extra></extra>")],
         {"xaxis": {"type": "log", "title": {"text": "after ÷ before (log scale)"}}, "yaxis": {"autorange": "reversed"}, "showlegend": False, "margin": {"l": 150}},
-        [P.vline(1, "--line", "solid")], height=620)))
+        [P.vline(1, "--line", "solid")], height=max(620, 16 * len(df)))))
     panels.append(P.key(P.chart(
         "How fast does a spike fade?",
         "Each dot is a death: spike size (peak day ÷ the year-before level) against the share of the first year's extra views that came in week one.",
@@ -300,10 +323,10 @@ def build():
 <li><b>Data:</b> daily views of English Wikipedia by human readers (Wikimedia's 'user' agent filter removes known bots) from July 2015.</li>
 <li><b>Weekend dip:</b> each complete Monday–Sunday week gives one number (weekend mean ÷ weekday mean − 1), so weeks don't overlap; sign test across {wk['n']} weeks.</li>
 <li><b>January:</b> each article-year compares January with Oct, Nov, Mar and Apr (December and February are skipped to avoid holiday dips and spill-over). One-sided sign test; every other month gets the same test as a placebo.</li>
-<li><b>After a death:</b> the spike is the article's highest day; 'before' = days 365–30 before it, 'after' = days 180–365 after. Wikipedia's overall traffic in the same windows is divided out. Sign test across people, bootstrap range for the average.</li>
+<li><b>After a death:</b> 60 people drawn at random (fixed seed) from Wikidata's humans who died between Aug 2016 and Nov 2025 with an English article and 40+ language editions; the spike is the highest day within 3 days of the recorded death (pre-registered R4). The earlier hand-picked list of famous deaths, where the spike was the article's highest day, is kept as a comparison; 'before' = days 365–30 before it, 'after' = days 180–365 after. Wikipedia's overall traffic in the same windows is divided out. Sign test across people, bootstrap range for the average.</li>
 <li><b>Fade speed:</b> rank correlation between spike size and week-one share of first-year extra views; p-value from shuffling spike sizes 5,000 times.</li>
 <li><b>Anniversaries:</b> the anniversary day vs the median of days 7–21 either side in the same year; one-sided sign test across article-years.</li>
-<li>Articles were chosen in advance as well-known examples of each kind; the death list has no one who was alive in the data's last year. Holm correction across {len(fam)} tests; seeded randomness.</li></ul>""", wide=True)))
+<li>Articles were chosen in advance as well-known examples of each kind; the hand-picked death list was replaced as the primary test by the random sample because famous names are picked with hindsight. Holm correction across {len(fam)} tests; seeded randomness.</li></ul>""", wide=True)))
 
     status = P.status_of(claims)
     holds = [c for c in claims if c["verdict"] == "supported"]
