@@ -228,6 +228,48 @@ No hypotheses. Design commitments:
 - Weekly refresh: a GitHub Actions cron job rebuilds with cached data, resolves due forecasts, writes automatic
   "verdict changed" entries by comparing the new verdicts with the previous build, commits `site/data`, and deploys.
 
+## Round 2 (written from 2026-12-29)
+
+Same rules as above. Each block below is committed **before** the code that runs it; the commit that registered it is
+named in brackets, and *Deviations* records anything changed afterwards. Round 2 adds to round 1 and never replaces its
+results, including its failures.
+
+### K · Official feeds behind free keys [registered in 4918b4e, before any keyed data were downloaded]
+
+None of these can run until the owner adds the key. With no key the dashboards keep their stand-ins and these tests are
+simply absent (not "Can't be tested"). Each K test forms its own Holm family on its page, so adding a key never changes
+the corrected p-values of the tests already published.
+
+**K1 · Stubble fires and Delhi's smog (Breathe, needs `FIRMS_MAP_KEY`).** Claim: "Crop fires in Punjab and Haryana drive
+Delhi's post-monsoon smog." Fires: VIIRS (S-NPP) detections, nominal and high confidence, in the box 73.8–77.5 °E,
+28.4–32.6 °N, 1 Oct–30 Nov each year from 2016. Smog: daily mean PM2.5 at the US Embassy monitor (18+ hours). Statistic:
+for each season, the Pearson correlation between log(1 + fires on days t−1 and t−2) and log PM2.5 on day t, both with
+the season's straight-line day-of-season trend removed; the mean over seasons. Null: within each season the fire series is
+circularly shifted by a random lag of 10–50 days (keeps each series' own persistence), 5,000 draws, one-sided (greater).
+Holds up: p < 0.05 and mean r ≥ 0.15. Partly holds: p < 0.05 with r < 0.15. Fewer than 6 usable seasons: Can't be tested.
+Prediction: holds up.
+
+**K2 · More fires in Rajasthan (Restless Earth, needs `FIRMS_MAP_KEY`).** Claim: "Fires are becoming more common in
+Rajasthan." VIIRS (S-NPP) detections, nominal and high confidence, in the box 69.5–78.3 °E, 23.0–30.2 °N (the state's
+bounding box, which includes edges of neighbouring states; said on the page), per complete calendar year from 2012. Test:
+`block_trend` on log annual counts with 3-year blocks, one-sided (rising). Verdict by the site's usual rule. Fewer than 10
+complete years: Can't be tested. Prediction: no clear trend (Partly holds at most).
+
+**K3 · Are the air stand-ins good enough? (Breathe, needs `OPENAQ_API_KEY`; a check, not a claim).** (a) Udaipur: if any
+PM2.5 monitor reports within 25 km of the city, compare its daily means with the CAMS model for Udaipur over shared days.
+The model is called adequate if log-scale correlation ≥ 0.6 over ≥ 90 days; the median monitor/model ratio is shown.
+If it is not adequate, both Udaipur air claims get a visible caution and the model stays the source (no swap of verdicts).
+(b) Delhi: the same comparison between each CPCB monitor within 15 km of the US Embassy and the Embassy monitor; the Embassy
+monitor is called representative if the median correlation ≥ 0.8.
+
+**K4 · Is ERA5 a fair stand-in for IMD rain? (Monsoon to Plate, needs `DATA_GOV_IN_KEY`; a check).** IMD's
+East Rajasthan June–September totals vs ERA5's Udaipur-and-Rajasthan points over the shared years: adequate if r ≥ 0.7.
+Secondary: the page's headline test (monsoon departure vs next-year food prices) re-run with the IMD all-India departure
+(mean of sub-division departures from their 1971–2000 normals, because the IMD table ends in 2017) over the shared years.
+Reported next to the ERA5 result; it does not replace it. If the two disagree in sign, the page says so. Agmarknet mandi
+prices are descriptive only (latest Udaipur and Rajasthan prices; the API gives one day at a time, so a series is logged
+weekly from the first keyed build).
+
 ---
 
 ## Deviations

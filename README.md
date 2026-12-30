@@ -68,14 +68,45 @@ Open http://localhost:8778. Downloads are cached in `data/` (not committed). A f
 .venv/bin/python -m pytest -q tests
 ```
 
-`.github/workflows/refresh.yml` re-runs everything every Monday (08:00 in Udaipur): it downloads what is out of date, scores forecasts whose
-outcome has arrived, logs any verdict that changed to `history/auto_changes.json` (shown on *What changed*), commits the new numbers and
-publishes. Scheduled workflows run only on the repository's default branch.
+`.github/workflows/refresh.yml` re-runs everything every Monday (08:00 in Udaipur): it downloads what is out of date, runs the tests,
+scores forecasts whose outcome has arrived, logs any verdict that changed to `history/auto_changes.json` (shown on *What changed*), runs
+the tests again on the rebuilt site, commits the new numbers and publishes. If a scheduled run fails it opens an issue titled
+"Weekly refresh failed" (or comments on the open one). The runner image is pinned (`ubuntu-24.04`, Python 3.12) so a GitHub image change
+can't silently freeze the site again. `tests.yml` runs the tests on every pull request, and `pages.yml` publishes only after they pass.
+Scheduled workflows run only on the repository's default branch.
+
+## Free keys (optional)
+
+Three official feeds need a free personal key. Without one, the build skips that feed and keeps today's stand-in; nothing breaks. With one,
+the pre-registered tests K1–K4 (research/PREREGISTRATION.md) switch on. Add each key as a repository secret (Settings → Secrets and variables →
+Actions → New repository secret) with exactly this name; for a local build, export the same name as an environment variable.
+
+| Secret | Unlocks | Sign up |
+|---|---|---|
+| `DATA_GOV_IN_KEY` | IMD sub-division rainfall (checks the ERA5 stand-in, K4) and Agmarknet mandi prices for Udaipur and Rajasthan | data.gov.in → Sign up (email + mobile OTP) → My Account → *Generate API key* |
+| `FIRMS_MAP_KEY` | NASA FIRMS fire counts: stubble fires vs Delhi smog (Breathe, K1); fires in Rajasthan (Restless Earth, K2) | firms.modaps.eosdis.nasa.gov/api/map_key → enter an email → the MAP_KEY arrives by email |
+| `OPENAQ_API_KEY` | OpenAQ v3: CPCB monitors near Delhi's US Embassy and in Udaipur, used to check the air stand-ins (K3) | explore.openaq.org → Sign up → verify email → account settings → *API key* |
+
+Keys never appear in file names, logs or the site. If data.gov.in re-issues a resource id, set `AGMARKNET_RESOURCE` or `IMD_SUBDIV_RESOURCE`
+(the id shown on the resource's page under *API*). The first keyed FIRMS build makes about 1,200 small requests (cached for good afterwards).
+
+## Renaming the default branch to `main` (steps for the owner; not done)
+
+The default branch is `feat/shared-toolkit-cricket`. To rename it:
+
+1. **Settings → Branches → Default branch → rename** (pencil icon) to `main`. GitHub moves open pull requests, branch protection and
+   redirects old links; scheduled workflows (the weekly refresh) follow the default branch automatically.
+2. **Settings → Environments → github-pages → Deployment branches and tags:** if it lists `feat/shared-toolkit-cricket`, add `main`
+   (otherwise publishing fails with "Branch is not allowed to deploy").
+3. In `.github/workflows/pages.yml`, `on.push.branches` already includes `main`; after the rename, delete `feat/shared-toolkit-cricket` from
+   that list in a small PR.
+4. Each local clone: `git branch -m feat/shared-toolkit-cricket main && git fetch origin && git branch -u origin/main main && git remote set-head origin -a`.
+5. Run *Weekly refresh* once by hand (Actions → Weekly refresh → Run workflow) and check the site updates.
 
 ## Layout
 
 ```
-shared/     sources.py (cached downloads), stats.py (tests vs chance), page.py (panels, claims, writers), multiverse.py, forecast.py
+shared/     sources.py (cached downloads), official.py (keyed official feeds), stats.py (tests vs chance), page.py (panels, claims, writers), multiverse.py, forecast.py
 projects/   one package per page; build() returns its page spec (cross pages take build(ctx) with every claim); history.py records findings that changed
 research/   PREREGISTRATION.md (hypotheses written before the analysis, plus deviations) and RESULTS.md
 forecasts/  ledger.json: every forecast, the date it was made, and its outcome once known (append-only)
@@ -101,11 +132,11 @@ See [IMPROVEMENTS.md](IMPROVEMENTS.md) for each dashboard's critical review and 
 - **Cricket:** Cricsheet withholds all matches involving Afghanistan's men's team; no start times, so dew/day-night can't be tested; women's cricket planned.
 - **Hype Meter:** pageviews start July 2015; article lists are hand-picked examples.
 - **Body's Calendar:** daily US births end in 2014 (newer data sit behind CDC WONDER's form); FluNet coverage varies by country.
-- **Restless Earth:** NASA FIRMS (wildfires) needs a personal API key; GDACS alerts shown but not tested.
+- **Restless Earth:** fires in Rajasthan (NASA FIRMS) switch on with a free key (see *Free keys*); GDACS alerts shown but not tested.
 - **Orbit Traffic:** Launch Library 2 rate-limits scripts and NASA NeoWs needs a key, so launches come from SATCAT and asteroids from JPL's API.
 - **Pop Song Evolution:** Spotify's audio-features API is closed to new apps; features stop in 2021.
 - **Word Weather:** the Ngram corpus ends in 2022.
-- **Breathe:** OpenAQ's API needs a key and CPCB's portal blocks scripts, so Delhi uses the US Embassy monitor (public archive) and Udaipur uses the CAMS air-quality model, which can't see fireworks.
-- **Monsoon to Plate:** IMD rainfall and Agmarknet prices need a data.gov.in key; ERA5 reanalysis and WFP prices stand in. WFP's Udaipur market series stops in July 2023, so current local prices come from other Rajasthan markets.
+- **Breathe:** CPCB's portal blocks scripts, so Delhi uses the US Embassy monitor (public archive) and Udaipur uses the CAMS air-quality model, which can't see fireworks. With the free OpenAQ and FIRMS keys, CPCB monitors check both stand-ins and the stubble-fire test runs.
+- **Monsoon to Plate:** IMD rainfall and Agmarknet prices need a free data.gov.in key (see *Free keys*); until then ERA5 reanalysis and WFP prices stand in. WFP's Udaipur market series stops in July 2023, so current local prices come from other Rajasthan markets.
 - **Anti-Incumbency:** Lok Dhaba's download service didn't answer scripts; TCPD's GitHub has Lok Sabha only, to 2019 (no MLAs, no 2024).
 - The cycle tools from Time-Cycles (spectral tests, turning points) weren't carried over; `shared/` keeps general-purpose tests.

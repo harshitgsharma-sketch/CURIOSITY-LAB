@@ -6,6 +6,7 @@ from shared import page as P
 from shared import stats as T
 
 from . import data as D
+from . import official
 import json
 from shared import sources as S
 
@@ -214,13 +215,16 @@ def build():
     names_t = {"diwali": "Diwali night", "november": "November worst month", "trend": "Improving trend", "weekend": "Cleaner weekends", "night": "Night-time peaks",
                "ud-clean": "Udaipur cleaner than Delhi"}
     panels.append(P.tests_table(names_t, fam, adj, v))
+    off_claims, off_panels, off_notes = official.run(daily, past["Udaipur"])     # pre-registered K1/K3; empty without keys
+    claims += off_claims
+    panels += off_panels
     panels.append(P.method(P.note("How each claim was tested", f"""<ul>
 <li><b>Data:</b> hourly PM2.5 at the US Embassy monitor in Chanakyapuri, New Delhi, from the OpenAQ archive. Daily means need 18+ hours of data; negative and impossible values are dropped.</li>
 <li><b>Diwali:</b> the 24 hours from 6 pm on Diwali vs the same hours on days 4–10 before and after (the season itself is getting worse through Oct–Nov, and a symmetric window cancels a steady rise). One-sided sign test; 60 random Oct–Nov evenings as a placebo.</li>
 <li><b>November:</b> which month had the highest mean in each complete year, against a 1-in-12 chance.</li>
 <li><b>Trend:</b> rank correlation of yearly means with year, years shuffled. Only {len(ann)} years, so weather can dominate.</li>
 <li><b>Weekends:</b> one ratio per complete week. <b>Night:</b> hour of each winter day's worst reading, Rayleigh test on the clock.</li>
-<li>Holm correction across {len(fam)} tests.</li></ul>""", wide=True)))
+<li>Holm correction across {len(fam)} tests.</li>{"".join(off_notes)}</ul>""", wide=True)))
 
     holds = [c for c in claims if c["verdict"] == "supported"]
     takeaway = (f"Season and time of day drive Delhi's air most: "

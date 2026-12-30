@@ -53,6 +53,15 @@ jobs:
 
       - name: Build every dashboard
         run: python run.py
+        env:
+          # Free personal keys (repository secrets). Any that are missing are skipped and the stand-in data are kept.
+          DATA_GOV_IN_KEY: ${{ secrets.DATA_GOV_IN_KEY }}
+          FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
+          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
+
+      # Nothing is committed or published unless the tests still pass on the new numbers.
+      - name: Tests on the rebuilt site
+        run: python -m pytest -q
 
       # Nothing is committed or published unless the tests still pass on the new numbers.
       - name: Tests on the rebuilt site

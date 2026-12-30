@@ -20,6 +20,8 @@ Before → after numbers for every change that moved a finding are on the site's
 | S2 | Seeds from `hashlib`, never `hash()`, so rebuilds are identical | High | ✅ |
 | S3 | Empirical p-values use the +1 correction (never report p = 0 from 1,000 shuffles) | High | ✅ |
 | S4 | Per-dashboard glossary files instead of one shared list, once there are several dashboards | Low | ⏳ |
+| S5 | **Weekly refresh froze the site** (21 and 28 Dec): `ubuntu-latest` moved to 26.04, which has no Python 3.9. Pin the runner and Python 3.12, test before publishing, open an issue when a scheduled refresh fails, run tests on every PR | High | ✅ |
+| S6 | Official feeds behind free keys (`shared/official.py`): read from secrets or environment, skip cleanly without them, never logged | Medium | ✅ (keys pending) |
 
 ## Dashboard 1 · Luck or Skill? (cricket)
 
@@ -75,7 +77,7 @@ Before → after numbers for every change that moved a finding are on the site's
 | 3 | **Untested explanation in a takeaway** ("M5 rises because of more seismometers") | High | ✅ reworded as a possibility |
 | 4 | Declustering method is a choice; repeat with Reasenberg or nearest-neighbour declustering | Medium | ⏳ |
 | 5 | Moon test uses mean phase; use actual tidal stress at each epicentre (some studies find small effects for shallow thrust faults) | Medium | ⏳ |
-| 6 | Wildfires (NASA FIRMS) need a personal API key | Low | ⛔ |
+| 6 | Wildfires (NASA FIRMS) need a personal API key. Code ready and pre-registered (K2: fires in Rajasthan); runs once `FIRMS_MAP_KEY` is set | Low | ⛔ → waiting for the owner's key |
 | 7 | GDACS alert criteria changed over time, so disaster-frequency trends aren't tested | Low | ⛔ |
 
 ## Dashboard 5 · Orbit Traffic (CelesTrak, JPL, SILSO)
@@ -120,8 +122,8 @@ Before → after numbers for every change that moved a finding are on the site's
 | 1 | **Diwali falls in a worsening season.** Compare with days 4–10 on *both* sides (cancels a steady rise) and run the same test on random Oct–Nov evenings | High | ✅ placebo ×0.90 vs Diwali ×1.4 |
 | 2 | **"No" for an underpowered trend.** Eight years can't rule a decline in or out; say "not proven" | High | ✅ |
 | 3 | **Missing hours.** Daily means need 18+ hourly readings; Diwali windows with gaps are dropped (6 of 9 Diwalis usable) | High | ✅ |
-| 4 | One monitor only. Add CPCB stations (needs the OpenAQ v3 API key or CPCB's portal, which blocks scripts) | Medium | ⛔ |
-| 5 | Separate stubble smoke from winter inversions with fire counts (NASA FIRMS key) and wind direction | Medium | ⛔ |
+| 4 | One monitor only. Add CPCB stations (needs the OpenAQ v3 API key or CPCB's portal, which blocks scripts). Code ready (K3: CPCB monitors check the Embassy monitor and Udaipur's model); runs once `OPENAQ_API_KEY` is set | Medium | ⛔ → waiting for the owner's key |
+| 5 | Separate stubble smoke from winter inversions with fire counts (NASA FIRMS key) and wind direction. Code ready and pre-registered (K1, detrended within season, shifted-fire null); runs once `FIRMS_MAP_KEY` is set | Medium | ⛔ → waiting for the owner's key |
 | 6 | Weather adjustment (wind speed, boundary-layer height from ERA5) before testing the trend | Medium | ⏳ |
 
 ## Dashboard 9 · Monsoon to Plate (ERA5 rain, WFP prices, NOAA ONI)
@@ -132,7 +134,7 @@ Before → after numbers for every change that moved a finding are on the site's
 | 2 | **Markets enter and leave the panel.** Remove each market's own level before averaging (fixed-effects index) | High | ✅ |
 | 3 | **General inflation swings** (e.g. 2009–13) can mask or fake a rain effect; show a version against each year's 5-year neighbourhood | High | ✅ (−0.07) |
 | 4 | "No" for correlations whose interval includes zero → "Uncertain" | High | ✅ |
-| 5 | Use IMD's official subdivision rainfall and Agmarknet mandi prices (data.gov.in key) | Medium | ⛔ |
+| 5 | Use IMD's official subdivision rainfall and Agmarknet mandi prices (data.gov.in key). Code ready (K4: IMD checks ERA5; Udaipur mandi prices logged weekly); runs once `DATA_GOV_IN_KEY` is set | Medium | ⛔ → waiting for the owner's key |
 | 6 | Crop-specific rain: kharif-region rain for rice and pulses, Maharashtra/Karnataka rain for onions | Medium | ⏳ |
 | 7 | Adjust for overall CPI so results reflect relative food prices | Medium | ⏳ |
 
