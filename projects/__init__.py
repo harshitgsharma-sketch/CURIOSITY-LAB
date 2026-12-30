@@ -5,7 +5,7 @@ CROSS pages work across dashboards and are built after them. A cross page's buil
 {"claims": every claim built so far} and may return "annotations": {claim_id: {...}} merged into those claims
 (e.g. robustness and time-machine results)."""
 
-BUILT = ["cricket", "hype", "body", "earth", "orbit", "pop", "words", "breathe", "monsoon", "incumbency", "heat"]
+BUILT = ["cricket", "hype", "body", "earth", "orbit", "pop", "words", "breathe", "monsoon", "incumbency", "heat", "lakes"]
 
 CROSS = ["connections", "atlas", "robustness", "forecasts", "myths"]
 

@@ -447,3 +447,9 @@ pages' existing Holm families, so no current verdict moves because a test was ad
   in every year and the registered era test can't say anything (0 → 0). Changed to: the same era test on songs that reached the top 25
   (peak ≤ 25), weeks spent in the top 25. Decided on seeing the zeros, before any comparison between eras could be read.
 
+- **2026-12-30 · C2, six countries, not seven.** FluNet has no United Kingdom series under the code `GBR` (the UK reports by nation),
+  so the count is out of 6. The registered bar ("at least 5") was kept unchanged; the Body page's existing flu tests already ran without
+  the UK. The code also needs a series to have 3 years (156 weeks) of unbroken data; every remaining country has 8 years (418 weeks).
+- **2026-12-30 · Lakes L2, recovery wording.** The descriptive recovery time ("monsoons until fill returns to the median") counted the
+  dry year itself as 0 when the lake never dropped below normal, which made the median misleading. The page now gives both numbers: how
+  many dry lake-years stayed at normal, and the median recovery of the rest. The test and its verdict are unchanged.

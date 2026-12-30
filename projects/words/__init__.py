@@ -174,6 +174,27 @@ def build():
 <li><b>Limits:</b> Google Books is a library, not a sample of what people read or say; its make-up shifts over time.</li>
 <li>Holm correction across {len(fam)} tests.</li></ul>""", wide=True)))
 
+    # Round 2 C1: word cycles, with Time-Cycles' red-noise test (its own family; kept out of the Holm family above).
+    from shared import cycle_claims as CC
+    c1 = CC.word_cycles(df, have(EMOTION) + have(CONTROL))
+    v_c1 = P.verdict(c1["p"], c1["p"], c1["k"] >= c1["n"] / 4)
+    claims.append(P.claim(
+        "wo-cycles", "Word fashions come and go in regular cycles",
+        f"{P.LEAD[v_c1]}: {c1['k']} of {c1['n']} emotion and everyday words show a cycle of 8–40 years that beats red noise "
+        f"(chance alone would give about {0.05 * c1['n']:.0f}). Words drift and swing, but not on a timetable.",
+        f"Yearly log share 1900–2022, detrended; peaks must clear the family-wise bar against {CC.N_SUR:,} AR(1) surrogates "
+        f"(Time-Cycles' spectral test, vendored); one-sided binomial against 5%, {P.fmt_p(c1['p'])}. Pre-registered (Round 2 C1).",
+        v_c1, "Do words cycle?", None, {"kind": "share", "value": c1["k"] / c1["n"] if c1["n"] else None, "label": "words with a cycle"},
+        null=P.coin_world(c1["k"], c1["n"], 0.05, "greater", "words with a cycle beating red noise")))
+    rows = sorted(c1["rows"].items(), key=lambda kv: -(kv[1]["ratio"] if kv[1]["ratio"] == kv[1]["ratio"] else 0))
+    panels.append(P.method(P.table(
+        "Do words cycle?",
+        "For each word, the strongest 8–40-year peak in its spectrum, as a multiple of the 95% red-noise band; 'Beats the bar' needs the "
+        "family-wise bar too (the highest random peak anywhere stays under it 95% of the time).",
+        ["Word", "Period (years)", "Peak ÷ band", "Family-wise bar", "Beats the bar"],
+        [[w, f"{r['period']:.0f}" if r["period"] == r["period"] else "—", f"{r['ratio']:.2f}" if r["ratio"] == r["ratio"] else "—",
+          f"{r['family']:.2f}", "yes" if r["cycle"] else "no"] for w, r in rows[:12]])))
+
     yes = [n for k, n in (("emotion", "fewer emotion words"), ("self", "more 'I' than 'we'"), ("swear", "more swearing"), ("ok", "'OK' over 'all right'")) if v[k] == "supported"]
     takeaway = ("Books do record shifts in how we write: " + ", ".join(yes) + ". " if yes else "Few popular claims about word trends survive testing. ") + (
         "Both world wars show up clearly in the word 'war'." if v["war"] == "supported" else "")

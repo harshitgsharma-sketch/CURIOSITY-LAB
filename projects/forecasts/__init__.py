@@ -14,7 +14,7 @@ from shared import page as P
 from shared import sources as S
 
 Z = F.Z80
-ROUND2 = ("udaipur-rain-v2", "udaipur-first40", "udaipur-onset")      # registered 2026-12-29 (round 2)
+ROUND2 = ("udaipur-rain-v2", "udaipur-first40", "udaipur-onset", "udaipur-lakes")      # registered 2026-12-29/30 (round 2)
 
 
 # ------------------------------------------------------------------ observed series (one value per period)
@@ -45,6 +45,14 @@ def udaipur_rain():
     from projects.monsoon import UDAIPUR, point_rain
     mm, _ = point_rain([UDAIPUR], "udaipur")
     return mm.astype(float)
+
+
+def udaipur_lakes():
+    """F4: average Oct–Nov fill of Fateh Sagar, Udai Sagar, Jaisamand and Rajsamand (years with at least three lakes seen)."""
+    from projects.lakes import data as LD, panel_frame, rain_departure
+    df = panel_frame(LD.lakes(), rain_departure()[0])
+    g = df.groupby("year")["post"].agg(["mean", "size"])
+    return g.loc[g["size"] >= 3, "mean"].astype(float)
 
 
 def _udaipur_daily():
@@ -261,6 +269,10 @@ def targets():
               "method": climatology(), "method_name": "middle 80% of the last 30 monsoons (ERA5 rain; not IMD's declared date)", "bench": None,
               "pred": "coverage between 70% and 90%", "check": lambda h: 0.7 <= h["coverage"] <= 0.9, "period_word": "monsoon", "min_hist": 30,
               "resolves": lambda p: f"{p}-11-15", "local": True})
+    T.append({"id": "udaipur-lakes", "starts": "10-01", "name": "Udaipur's four lakes: average October–November fill (% of full area)", "obs": udaipur_lakes(),
+              "fmt": "{:.0%}", "method": climatology(), "method_name": "middle 80% of the last 30 years (JRC Landsat water area; resolves only once JRC publishes that October–November, its release now ends in 2021)", "bench": None,
+              "pred": "coverage between 70% and 90%", "check": lambda h: 0.7 <= h["coverage"] <= 0.9, "period_word": "year", "min_hist": 10,
+              "resolves": lambda p: f"{int(p) + 1}-12-31", "local": True})
     T.append({"id": "udaipur-rain-enso", "name": "Udaipur monsoon rain, using spring El Niño (March–May ONI)", "obs": rain.loc[1951:], "fmt": "{:.0f} mm",
               "method": with_oni(oni), "method_name": "regression on March–May Niño index over the last 30 monsoons",
               "bench": climatology(), "pred": "no skill over climatology (spring predictability barrier)",
