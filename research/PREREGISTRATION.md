@@ -352,6 +352,72 @@ holds one forecast per target and period.
 
 ---
 
+### L · Udaipur's lakes and water (new dashboard) [registered in CHASH, before any lake series was analysed]
+
+Feasibility probes only (which files exist, which lakes are covered, date range): JRC's reservoir water-extent tables
+(`global-surface-water/Reservoirs/Extents2/<GDW_ID>.csv`, monthly 1984–2021, gap-filled `waterArea` and maximum
+extent `mweArea`) cover **Fateh Sagar** (GDW 9561), **Udai Sagar** (19284), **Jaisamand** (1789) and **Rajsamand**
+(1772), identified by the GeoTIFF masks' coordinates. **Pichola is not in the reservoir product**, so it can't be measured
+this way; the page says so. Months with more than 5% of the lake unobserved (`ratioNoDataMwe` > 0.05) are dropped.
+
+Fill = water area ÷ the lake's maximum extent. Post-monsoon fill = mean fill over October–November (needs ≥ 1 usable month).
+Pre-monsoon fill = mean over April–May. Rain = June–September at Udaipur from Monsoon to Plate's ERA5 series (`udaipur_rain`), % departure from the 1971–2020 mean.
+
+**L1 · "A weak monsoon leaves Udaipur's lakes low."** Spearman correlation between rain departure and post-monsoon fill,
+lake-years pooled; null = shuffle years within each lake (10,000 times), one-sided (positive). Holds up: p < 0.05 after Holm
+and ρ ≥ 0.3.
+
+**L2 · "After a dry year the lakes take more than a year to recover."** Dry year = rain ≥ 20% below normal. For each lake
+and each dry year, the post-monsoon fill the *following* year vs the lake's median post-monsoon fill in non-dry years.
+Test: share of cases still below that median, one-sided binomial against 50%. Holds up: p < 0.05 after Holm and share ≥ 2/3.
+Recovery time (monsoons until fill returns to the median) is shown descriptively.
+
+**L3 · "Udaipur's lakes are shrinking."** Rank trend of post-monsoon fill by year (lakes averaged), `block_trend` with
+5-year blocks, one-sided (falling). Verdict by the site's usual rule.
+
+**L4 · "Summer leaves the lakes much lower than after the monsoon."** Within each lake-year, pre-monsoon fill vs the previous
+post-monsoon fill; sign test, one-sided (lower). Holds up: p < 0.05 after Holm and median drop ≥ 10 points.
+
+Holm across L1–L4. **Forecast F4** (`udaipur-lakes`): mean post-monsoon fill of the four lakes in 2027, middle 80% of the
+last 30 years; it resolves only when JRC publishes data covering October–November 2027 (the current release ends in 2021),
+and the ledger says so. Hindcast prediction: coverage 70–90%.
+
+### M · The monsoon chain [registered in CHASH]
+
+Chain: rain → food prices → rural demand → sector returns → elections. Each link is tested only where this repo has data;
+the others are placeholders that say which repository will supply them. Holm across the tested links (M1, M2, M4).
+
+- **M1 · rain → food prices:** the existing `mo-food` result (real prices, R2) is reused, not re-tested.
+- **M2 · food prices → elections:** state-elections from Anti-Incumbency; x = the all-India real staple-price change over
+  the food year before the election (Oct–Sep ending before polling), y = the state's sitting-MP re-election rate. Spearman,
+  elections shuffled as whole units (every state in an election shares x), one-sided (negative: dearer food, fewer
+  re-elected). WFP prices start 2001, so only 2004, 2009, 2014 and 2019 count: with 4 elections it is **Can't be tested**
+  unless more data arrive — registered anyway so the rule exists.
+- **M3 · food prices → rural demand:** placeholder for Automobiles (two-wheeler and tractor sales). No test.
+- **M4 · rain → elections:** the existing Connections result `cx-monsoon-vote` (a dry monsoon before an election costs sitting MPs their seats) is reused, not re-tested.
+- **M5 · rural demand → sector returns:** placeholder for Asset-Classes (FMCG, autos and rural-facing sector indices). No test.
+
+### C · Cycle tests with Time-Cycles' red-noise test [registered in CHASH]
+
+`spectral_test(kind="ar1")` vendored from Time-Cycles (`cycles/stats.py` at 556844e, PR #3 branch), unchanged.
+A single series counts as having a cycle only if a peak in the stated range clears the family-wise bar (Time-Cycles' strict rule); the claims below count such series.
+
+C1 and C2 sit on different pages, so each is its own family of one test (Holm leaves it unchanged). They are added to their pages as claims but kept out of those
+pages' existing Holm families, so no current verdict moves because a test was added. 1,000 surrogates, seeds fixed.
+
+- **C1 · Word cycles (Word Weather #7):** yearly log-share series of each of the page's emotion and control words,
+  1900–2022, first-differenced is **not** used (AR(1) surrogates on the detrended level). Claim: "word use moves in regular
+  cycles". Count words with a family-wise peak at 8–40 years among the test's top four peaks; under the null about 5%
+  would. One-sided binomial against 5%; 'Holds up' also needs at least a quarter of the words.
+- **C2 · Flu calendar (Body's Calendar):** weekly flu positivity from WHO FluNet (weeks with ≥ 20 samples, gaps filled by
+  linear interpolation up to 4 weeks; longer gaps end the series), 2012–2019 only (before COVID), for the page's six temperate
+  countries and India. Claim: "flu comes back on a yearly calendar": a family-wise peak at 48–56 weeks. Prediction: the temperate
+  countries hold up; India (tropical, with monsoon-season flu) is weaker. Counted, not pooled: k of 7 countries,
+  one-sided binomial against 5%; 'Holds up' also needs at least 5 of 7.
+- **C3 · Births rhythm (positive control):** US daily births 1994–2014 (CDC/SSA). A family-wise peak at 7 days (weekly) is
+  expected; monthly totals (252 months), a peak at 11–13 months. Both should hold up. If either fails, the vendored test is
+  mis-wired and the C1–C2 results are not reported.
+
 ## Deviations
 
 *(append-only: date, what changed, why)*
