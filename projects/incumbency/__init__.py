@@ -7,6 +7,7 @@ from shared import page as P
 from shared import stats as T
 
 from . import data as D
+from . import rd as RD
 
 
 def stratified_gap(y, group, strata, n=5000, seed=1):
@@ -78,7 +79,13 @@ def build():
     flips = int((seat["Party"].astype(str).str.replace(r"\(.*\)", "", regex=True).str.strip().ne(
         seat["Party"].astype(str).str.replace(r"\(.*\)", "", regex=True).str.strip().shift())).iloc[1:].sum())
     ud_inc = df[(df["State_Name"].astype(str) == "Rajasthan") & (df["Constituency_Name"].astype(str).str.upper().str.strip() == "UDAIPUR") & df["Incumbent"]]
-    fam = {"lose": p_lose, "disadvantage": adv["p"], "era": p_era, "turncoat": turn["p"], "women": women["p"], "margin": p_margin, "rajasthan": rj["p"]}
+    # Close-election regression discontinuity (pre-registered R1): narrow winners vs narrow losers of the same seat.
+    tt = RD.top_two(gen)
+    rdp = RD.rd(tt, "party_next", 5.0, seed_label="rd-party")
+    rd_sens = {h: RD.jump(tt.loc[tt["margin"].abs() <= h, "margin"].values, tt.loc[tt["margin"].abs() <= h, "party_next"].values, h) for h in (2.5, 10.0)}
+    rdc = RD.rd(tt, "cand_next", 5.0, n_boot=500, seed_label="rd-cand")
+    fam = {"lose": p_lose, "disadvantage": adv["p"], "era": p_era, "turncoat": turn["p"], "women": women["p"], "margin": p_margin, "rajasthan": rj["p"],
+           "rd": rdp["p"]}
     adj = P.holm_family(fam)
     v = {"lose": P.verdict(p_lose, adj["lose"], k_inc / n_inc < 0.45),
          "disadvantage": P.verdict(adv["p"], adj["disadvantage"], adv["gap"] <= -0.05) if adv["gap"] < 0 else "not supported",
@@ -86,7 +93,8 @@ def build():
          "turncoat": P.verdict(turn["p"], adj["turncoat"], turn["gap"] <= -0.05) if turn["gap"] < 0 else "not supported",
          "women": P.verdict(women["p"], adj["women"], women["gap"] <= -0.05) if women["gap"] < 0 else "not supported",
          "margin": P.verdict(p_margin, adj["margin"], au >= 0.6),
-         "rajasthan": P.verdict(rj["p"], adj["rajasthan"], rj["gap"] <= -0.05) if rj["gap"] < 0 else "not supported"}
+         "rajasthan": P.verdict(rj["p"], adj["rajasthan"], rj["gap"] <= -0.05) if rj["gap"] < 0 else "not supported",
+         "rd": P.verdict(rdp["p"], adj["rd"], rdp["est"] <= -0.05) if rdp["est"] < 0 else "not supported"}
     pts = lambda x: f"{100 * x:+.0f} points"
     claims = [
         P.claim("in-lose", "Most sitting MPs who stand again lose",
@@ -123,6 +131,15 @@ def build():
                 null=P.null_world(null_au, au, "greater", "how well last time's margin separates winners from losers (AUROC; 0.5 = no better than chance)")),
     ]
 
+    claims.append(P.claim("in-rd", "A party that barely wins a seat is less likely to win it next time",
+                          (f"{('Not proven' if v['rd'] == 'not supported' else P.LEAD[v['rd']]) if rdp['est'] < 0 else 'No'}: comparing parties that won a seat by under 5 points with parties that lost it by under 5, "
+                           f"narrow winners held the seat next time {abs(100 * rdp['est']):.0f} points {'less' if rdp['est'] < 0 else 'more'} often at the threshold "
+                           f"({P.pct(rdp['right'])} vs {P.pct(rdp['left'])} re-won on average in the window)."),
+                          f"{rdp['n']:,} party results in {rdp['seats']:,} seats; local straight lines each side of zero, seat-clustered bootstrap, 95% range "
+                          f"{pts(rdp['lo'])} to {pts(rdp['hi'])}, {P.fmt_p(rdp['p'])}. Windows of 2.5 and 10 points give {pts(rd_sens[2.5])} and {pts(rd_sens[10.0])}. "
+                          "Narrow races are close to a coin toss, so this removes the selection in simpler comparisons. Pre-registered (R1).",
+                          v["rd"], "Narrow winners vs narrow losers", None, {"kind": "p", "value": rdp["p"], "adj": adj["rd"]},
+                          null=P.null_world(rdp["null"], rdp["est"], "two", "jump at the threshold in a world with no incumbency effect")))
     claims.append(P.claim("in-rajasthan", "Rajasthan is tougher on sitting MPs than the rest of India",
                           (f"{('Not clearly' if v['rajasthan'] == 'not supported' else P.LEAD[v['rajasthan']]) if rj['gap'] < 0 else 'No'}: Rajasthan's sitting MPs who stood again won {P.pct(rj['rate_group'])} of the time vs "
                            f"{P.pct(rj['rate_other'])} elsewhere in the same elections ({pts(rj['gap'])}). The state swings hard with national waves — "
@@ -169,6 +186,20 @@ def build():
         [P.bars(["Loyal", "Switched party", "Men", "Women"], P.ys([turn["rate_other"], turn["rate_group"], women["rate_other"], women["rate_group"]]), "Re-elected",
                 ["--accent", "--accent-2", "--accent", "--c3"], text=[P.pct(x) for x in (turn["rate_other"], turn["rate_group"], women["rate_other"], women["rate_group"])])],
         {"yaxis": {"tickformat": ".0%", "range": [0, 1]}, "showlegend": False})))
+    bp = RD.binned(tt, "party_next", 10.0, 1.0)
+    xl = np.linspace(-5, 0, 2); xr = np.linspace(0, 5, 2)
+    dl_, dr_ = tt[(tt["margin"] < 0) & (tt["margin"] >= -5)], tt[(tt["margin"] >= 0) & (tt["margin"] <= 5)]
+    fl, fr = np.polyfit(dl_["margin"], dl_["party_next"], 1), np.polyfit(dr_["margin"], dr_["party_next"], 1)
+    panels.append(P.key(P.chart(
+        "Narrow winners vs narrow losers",
+        "Each dot: parties whose margin over the other top-two party fell in a 1-point band (left of zero = lost the seat, right = won it), "
+        "and how often that party won the same seat at the next election. Lines: the straight-line fits within 5 points that the test uses. "
+        "A drop at zero means winning the seat itself costs the party next time.",
+        [P.points(P.ys(bp.index.values, 2), P.ys(bp["mean"].values), "Seat won next time", "--accent", size=7,
+                  hover="margin %{x:+.1f} pts: %{y:.0%}<extra></extra>"),
+         P.line(list(xl), P.ys(np.polyval(fl, xl)), "Fit (lost)", "--muted"), P.line(list(xr), P.ys(np.polyval(fr, xr)), "Fit (won)", "--accent-2")],
+        {"xaxis": {"title": {"text": "party's margin last time (points)"}}, "yaxis": {"tickformat": ".0%", "range": [0, 0.8]}, "showlegend": False},
+        [P.vline(0, "--line", "solid")])))
     bins = pd.cut(im["prev_margin"], [0, 2.5, 5, 10, 15, 20, 30, 100], right=False)
     bm = im.groupby(bins, observed=True)["won"].agg(["mean", "size"])
     panels.append(P.key(P.chart(
@@ -186,7 +217,8 @@ def build():
         [P.bars([s_.replace("_", " ") for s_ in st.index], P.ys(st["mean"].values), "Re-elected", "--c4", horizontal=True, hover="%{y}: %{x:.0%}<extra></extra>")],
         {"xaxis": {"tickformat": ".0%"}, "showlegend": False, "margin": {"l": 140}}, [P.vline(0.5, "--muted", "dash")], height=520)))
     names_t = {"lose": "Most incumbents lose", "disadvantage": "Incumbency penalty vs same party", "era": "Lower re-election since 1991",
-               "turncoat": "Turncoats punished", "women": "Women re-elected less", "margin": "Narrow winners lose", "rajasthan": "Rajasthan tougher than India"}
+               "turncoat": "Turncoats punished", "women": "Women re-elected less", "margin": "Narrow winners lose", "rajasthan": "Rajasthan tougher than India",
+               "rd": "Close-election discontinuity"}
     panels.append(P.tests_table(names_t, fam, adj, v))
     panels.append(P.method(P.note("How each claim was tested", f"""<ul>
 <li><b>Data:</b> TCPD's Lok Dhaba candidate histories for Lok Sabha general elections 1962–2019 (by-polls and the small 1985/1992 state polls left out). 'Incumbent' = the sitting MP for that seat standing again.</li>
@@ -194,6 +226,9 @@ def build():
 <li><b>Eras:</b> each election's re-election rate is one data point; elections are shuffled between 1967–89 and 1991–2019.</li>
 <li><b>Margins:</b> the same person's winning margin in the previous Lok Sabha election; AUROC of margin for predicting re-election, shuffled within election.</li>
 <li>The TCPD files list mainly the leading candidates in each seat, so 'other candidates' means mostly major-party candidates.</li>
+<li><b>Close elections (pre-registered R1):</b> the top two parties in each seat, with the party's vote-share margin over the other; outcome = the same party wins the same seat next time.
+Seats redrawn in 1976 and 2008 are left out of the pairs that cross them. Jump at zero from straight lines fitted within 5 points each side; 2,000 bootstrap resamples of seats.
+For the candidate rather than the party, the same design gives {pts(rdc['est'])} ({pts(rdc['lo'])} to {pts(rdc['hi'])}): descriptive, because whether a narrow loser stands again is itself a choice.</li>
 <li>Holm correction across {len(fam)} tests.</li></ul>""", wide=True)))
 
     holds = [c for c in claims if c["verdict"] == "supported"]

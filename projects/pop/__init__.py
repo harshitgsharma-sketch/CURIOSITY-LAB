@@ -29,6 +29,54 @@ def load():
     return c, songs
 
 
+RANK = {"supported": 2, "mixed": 1, "not supported": 0, "descriptive": -1}
+RULES = [(1958, 1991, "Aug 1958–Nov 1991"), (1992, 2004, "Dec 1991–2004: SoundScan/BDS, recurrent rule"), (2005, 2012, "2005–12: digital sales"),
+         (2013, 2100, "2013 on: streaming and YouTube")]
+
+
+def cautious(a, b):
+    """The more cautious of two verdicts (pre-registered R5, R6)."""
+    return a if RANK[a] <= RANK[b] else b
+
+
+def match_weights(songs, col):
+    """R5: weight each matched song by (charting songs in its debut year and peak band) / (matched songs there),
+    so years whose matched songs are mostly big hits don't distort the yearly median."""
+    band = pd.cut(songs["peak"], [0, 10, 40, 100], labels=["1-10", "11-40", "41-100"])
+    key = songs["year"].astype(str) + "|" + band.astype(str)
+    have = songs[col].notna()
+    w = key.map(key.value_counts()) / key.map(key[have].value_counts())
+    return w.where(have)
+
+
+def wmedian_by_year(songs, col, transform=None):
+    w = match_weights(songs, col)
+    d = songs.assign(w=w, x=songs[col] if transform is None else transform(songs[col]))[lambda d: d["w"].notna()]
+
+    def wm(g):
+        g = g.sort_values("x")
+        c = g["w"].cumsum() / g["w"].sum()
+        return float(g["x"].values[np.searchsorted(c.values, 0.5)])
+    return d.groupby("year")[["x", "w"]].apply(wm)
+
+
+def wmean_by_year(songs, col, fn):
+    w = match_weights(songs, col)
+    d = songs.assign(w=w, x=fn(songs[col]))[lambda d: d["w"].notna()]
+    return d.groupby("year")[["x", "w"]].apply(lambda g: float(np.average(g["x"], weights=g["w"])))
+
+
+def era_from_yearly(yearly, early, late, label, n=10000):
+    yrs = yearly.index.values
+    is_late = (yrs >= late[0]) & (yrs <= late[1])
+    keep = is_late | ((yrs >= early[0]) & (yrs <= early[1]))
+    yv, il = yearly.values[keep], is_late[keep]
+    obs = yv[il].mean() - yv[~il].mean()
+    rng = np.random.default_rng(T.seed_for("pop", label))
+    null = np.array([(lambda m: yv[m].mean() - yv[~m].mean())(rng.permutation(il)) for _ in range(n)])
+    return {"gap": float(obs), "p": T.emp_p(null, obs, "two"), "early": float(yv[~il].mean()), "late": float(yv[il].mean())}
+
+
 def era_gap(songs, col, early, late, n=10000, block=1):
     """Late-era median minus early-era median of a song feature, with the null formed by reshuffling whole
     debut years between the two eras (songs within a year aren't independent)."""
@@ -74,6 +122,19 @@ def build():
     t_val, t_loud, t_minor = trend(val, seed_label="val"), trend(loud, seed_label="loud"), trend(minor, seed_label="minor")
     per_year = songs[songs["year"] <= last_full].groupby("year").size()
 
+    # R5: matched songs weighted by year and peak band; R6: weeks in the top 25 (untouched by Billboard's recurrent rules)
+    aud = songs[songs["year"] <= last_audio]
+    w_dur = era_from_yearly(wmedian_by_year(aud, "dur"), (2000, 2014), (2015, last_audio), "dur-w")
+    w_val, w_loud = trend(wmedian_by_year(aud, "valence"), seed_label="val-w"), trend(wmedian_by_year(aud, "loudness"), seed_label="loud-w")
+    w_minor = trend(wmean_by_year(aud, "mode", lambda m: (m == 0).astype(float)), seed_label="minor-w")
+    top25 = c[c["current_week"] <= 25].groupby("key").size()
+    songs["weeks25"] = songs["key"].map(top25).fillna(0).astype(float)
+    life25 = era_gap(songs[(songs["year"] <= last_full - 1) & (songs["peak"] <= 25)], "weeks25", (2000, 2014), (2015, last_full - 1))   # deviation 2026-12-30
+    rule_rows = []
+    for a_, b_, lab in RULES:
+        sub = songs[songs["year"].between(a_, min(b_, last_full - 1))]
+        if len(sub):
+            rule_rows.append([lab, f"{sub.groupby('year')['weeks'].median().mean():.1f}", f"{sub.groupby('year')['weeks25'].mean().mean():.1f}", f"{len(sub):,}"])
     fam = {"shorter": dur["p"], "stickier": life["p"], "sadder": t_val["p"], "louder": t_loud["p"], "minor": t_minor["p"]}
     adj = P.holm_family(fam)
     # A claim only holds in its own direction: a significant change the other way is "Doesn't hold".
@@ -83,6 +144,20 @@ def build():
          "sadder": dv(t_val["p"], adj["sadder"], t_val["r"] < 0, t_val["r"] <= -0.3),
          "louder": dv(t_loud["p"], adj["louder"], t_loud["r"] > 0, t_loud["r"] >= 0.3),
          "minor": dv(t_minor["p"], adj["minor"], t_minor["r"] > 0, t_minor["r"] >= 0.3)}
+    # The weighted and top-25 versions use the same Holm positions; the published verdict is the more cautious one (R5, R6).
+    adj_w = P.holm_family({"shorter": w_dur["p"], "stickier": life25["p"], "sadder": w_val["p"], "louder": w_loud["p"], "minor": w_minor["p"]})
+    v_alt = {"shorter": dv(w_dur["p"], adj_w["shorter"], w_dur["gap"] < 0, w_dur["gap"] <= -0.15),
+             "stickier": dv(life25["p"], adj_w["stickier"], life25["gap"] > 0, life25["gap"] >= 1),
+             "sadder": dv(w_val["p"], adj_w["sadder"], w_val["r"] < 0, w_val["r"] <= -0.3),
+             "louder": dv(w_loud["p"], adj_w["louder"], w_loud["r"] > 0, w_loud["r"] >= 0.3),
+             "minor": dv(w_minor["p"], adj_w["minor"], w_minor["r"] > 0, w_minor["r"] >= 0.3)}
+    v_plain = dict(v)
+    v = {k: cautious(v[k], v_alt[k]) for k in v}
+    alt_txt = {"shorter": f"Weighted by year and chart peak (R5): {w_dur['gap'] * 60:+.0f} s, {P.fmt_p(w_dur['p'])}.",
+               "stickier": f"Songs that reached the top 25, weeks spent there (Billboard's recurrent rules don't touch it; R6): {life25['early']:.1f} → {life25['late']:.1f}, {P.fmt_p(life25['p'])}.",
+               "sadder": f"Weighted by year and chart peak (R5): rank trend {w_val['r']:+.2f}, {P.fmt_p(w_val['p'])}.",
+               "louder": f"Weighted by year and chart peak (R5): rank trend {w_loud['r']:+.2f}, {P.fmt_p(w_loud['p'])}.",
+               "minor": f"Weighted by year and chart peak (R5): rank trend {w_minor['r']:+.2f}, {P.fmt_p(w_minor['p'])}."}
     mmss = lambda m: f"{int(m)}:{int(round((m % 1) * 60)):02d}"
     claims = [
         P.claim("po-shorter", "Hit songs are getting shorter in the streaming era",
@@ -113,6 +188,10 @@ def build():
                 f"Spotify's key detection by debut year; 5-year blocks shuffled, {P.fmt_p(t_minor['p'])}.",
                 v["minor"], "Major and minor", None, {"kind": "p", "value": t_minor["p"], "adj": adj["minor"]}),
     ]
+
+    for cl in claims:
+        k = cl["id"][3:]
+        cl["evidence"] += " " + alt_txt[k] + (f" The verdict is the more cautious of the two versions (pre-registered)." if v_plain[k] != v_alt[k] else "")
 
     panels = []
     lw = c[c["chart_week"] == c["chart_week"].max()].sort_values("current_week")
@@ -151,6 +230,11 @@ def build():
                                    [{"value": f"{len(cov):,}", "label": f"Songs that charted 1958–{last_audio}"},
                                     {"value": P.pct(cov["valence"].notna().mean()), "label": "with Spotify audio features"},
                                     {"value": P.pct(cov.loc[cov['year'] < 1970, 'valence'].notna().mean()), "label": "… for 1958–69 debuts"}])))
+    panels.append(P.support(P.table(
+        "Chart life between Billboard's rule changes",
+        "Average of yearly medians of weeks on the Hot 100, and average weeks in the top 25, for songs debuting in each period. "
+        "Billboard's recurrent rules remove older songs from the lower chart, so weeks in the top 25 are the fairer comparison across periods.",
+        ["Period", "Weeks on chart (median)", "Weeks in top 25 (mean)", "Songs"], rule_rows)))
     names_t = {"shorter": "Shorter songs since 2015", "stickier": "Longer chart runs since 2015", "sadder": "Falling valence", "louder": "Rising loudness", "minor": "More minor keys"}
     panels.append(P.tests_table(names_t, fam, adj, v))
     panels.append(P.method(P.note("How each claim was tested", f"""<ul>

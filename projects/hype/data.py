@@ -63,3 +63,31 @@ def load_group(titles):
         except Exception as e:
             MISSING.append(f"{t} ({type(e).__name__})")  # reported on the page
     return out
+
+
+# ------------------------------------------------------------------ random notable deaths (pre-registered R4)
+
+WIKIDATA = "https://query.wikidata.org/sparql"
+DEATH_QUERY = """SELECT ?p ?d ?n ?a WHERE {{ ?p wdt:P570 ?d .
+FILTER(?d >= "{a}T00:00:00Z"^^xsd:dateTime && ?d < "{b}T00:00:00Z"^^xsd:dateTime)
+?p wdt:P31 wd:Q5 ; wikibase:sitelinks ?n . FILTER(?n >= 40)
+?a schema:about ?p ; schema:isPartOf <https://en.wikipedia.org/> . }}"""
+
+
+def notable_deaths(first="2016-08-01", last="2025-12-01"):
+    """Wikidata humans with a recorded date of death in [first, last), an English Wikipedia article and >= 40 sitelinks.
+    Queried half-year by half-year (one big query times out). Returns DataFrame qid, title, died."""
+    import hashlib  # noqa: F401  (seeding lives in the caller)
+    edges = list(pd.date_range(first, last, freq="6MS")) + [pd.Timestamp(last)]
+    rows = []
+    for a, b in zip(edges[:-1], edges[1:]):
+        q = DEATH_QUERY.format(a=f"{a:%Y-%m-%d}", b=f"{b:%Y-%m-%d}")
+        url = f"{WIKIDATA}?{urllib.parse.urlencode({'query': q, 'format': 'json'})}"
+        raw = S.get(url, f"wikidata_deaths_{a:%Y%m}.json", max_age=365 * S.DAY, timeout=120, pause=2.0)
+        for r in json.loads(raw)["results"]["bindings"]:
+            rows.append({"qid": r["p"]["value"].rsplit("/", 1)[-1], "died": pd.Timestamp(r["d"]["value"][:10]),
+                         "title": urllib.parse.unquote(r["a"]["value"].rsplit("/wiki/", 1)[-1])})
+    df = pd.DataFrame(rows).drop_duplicates("qid")
+    df["qnum"] = df["qid"].str[1:].astype(int)
+    S.log("Wikidata: notable deaths (sample frame)", df["died"].max())
+    return df.sort_values("qnum").reset_index(drop=True)

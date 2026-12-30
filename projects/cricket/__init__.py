@@ -58,11 +58,16 @@ def build():
     hk = sum(home[c]["k"] for c in A.COMPS)
     hn = sum(home[c]["n"] for c in A.COMPS)
     home_pool = {"k": hk, "n": hn, "rate": hk / hn, "p": T.binom_p(hk, hn), "ci": T.binom_ci(hk, hn)}
+    home_adj = A.home_elo(M, p1)          # pre-registered R3: this test, not the raw 50% one, goes into the Holm family
     team_tables = {c: A.home_by_team(M, c, A.FULL_MEMBERS if c != "IPL" else sorted(geo.IPL_HOME), min_n=10) for c in A.COMPS}
     luck = {c: A.luck(M, c) for c in A.COMPS}
     ipl_season = A.season_luck_ci(M, ipl_last)
     hot_pool = A.hot_hand(B, M, A.COMPS, block="player-year")       # fair null: keeps form that drifts over a career
     hot_career = A.hot_hand(B, M, A.COMPS, block="player")          # first build's null, kept as a comparison
+    # Pre-registered R7: other definitions of a 'big' score. cr-hot moves up only if every alternative passes after Holm.
+    hot_alt = {"100 / 50": A.hot_hand(B, M, A.COMPS, n_perm=500, block="player-year", big=A.BIG_HIGH),
+               "own top 20%": A.hot_hand(B, M, A.COMPS, n_perm=500, block="player-year", big="own")}
+    hot_alt_adj = dict(zip(hot_alt, T.holm([r["p"] for r in hot_alt.values()])))
     hot = {c: A.hot_hand(B, M, c, n_perm=500, block="player-year") for c in A.COMPS}
     chase = {c: A.chasing(M, c) for c in ("T20Is", "IPL")}
     nin = A.nineties(B)                       # per run reached (first build)
@@ -99,7 +104,7 @@ def build():
 
     # ------------------------------------------------------------ one family of primary tests → Holm
     fam = {
-        "toss": toss_all["p"], "home": home_pool["p"], "hot": hot_pool["p"], "chase-ipl": chase["IPL"]["p"],
+        "toss": toss_all["p"], "home": home_adj["p"], "hot": hot_pool["p"], "chase-ipl": chase["IPL"]["p"],
         "chase-t20i": chase["T20Is"]["p"], "chase-trend": chase["IPL"]["trend_p"], "nineties": ninb["p"],
         "clutch": clutch["p"], "cluster-tests": clus_test["p"], "cluster-limited": clus_lim["p"], "impact": imp["p"],
         "rr-home": p_rr_home, "jaipur-chase": p_jp,
@@ -123,13 +128,16 @@ def build():
                           {"kind": "p", "value": toss_all["p"], "adj": adj["toss"]},
                           null=P.coin_world(toss_all["k"], toss_all["n"], 0.5, "two", "matches won by the toss winner")))
 
-    v_home = _verdict(home_pool["p"], adj["home"], home_pool["rate"] - 0.5 >= 0.03)
+    v_home = _verdict(home_adj["p"], adj["home"], home_adj["excess"] >= 0.03) if home_adj["excess"] > 0 else "not supported"
     tt_odi = team_tables["ODIs"]
     claims.append(P.claim("cr-home", "Teams win more at home",
-                          f"{'Yes' if v_home == 'supported' else 'Only weakly'}: home sides win {_pct(home_pool['rate'])} of decided matches "
-                          f"(Tests {_pct(home['Tests']['rate'])}, ODIs {_pct(home['ODIs']['rate'])}, T20Is {_pct(home['T20Is']['rate'])}, IPL {_pct(home['IPL']['rate'])}).",
-                          f"{home_pool['k']:,} of {home_pool['n']:,} vs 50% ({P.fmt_p(home_pool['p'])}); in ODIs {tt_odi[1]} of {len(tt_odi[0])} full members do better at home than away.",
-                          v_home, "Home advantage by format", None, {"kind": "p", "value": home_pool["p"], "adj": adj["home"]},
+                          f"{'Yes' if v_home == 'supported' else 'Only weakly' if home_adj['excess'] > 0 else 'No'}: home sides win {_pct(home_pool['rate'])} of decided matches "
+                          f"(Tests {_pct(home['Tests']['rate'])}, ODIs {_pct(home['ODIs']['rate'])}, T20Is {_pct(home['T20Is']['rate'])}, IPL {_pct(home['IPL']['rate'])}); "
+                          f"allowing for team strength, they win {_pts(home_adj['excess'])} more often than their Elo ratings predict.",
+                          f"{home_adj['n']:,} decided matches with a home side: {_pct(home_adj['rate'])} won vs {_pct(home_adj['expected'])} expected from pre-match Elo "
+                          f"(z = {home_adj['z']:.1f}, {P.fmt_p(home_adj['p'])}; pre-registered R3). Raw rate vs 50%: {P.fmt_p(home_pool['p'])}. "
+                          f"In ODIs {tt_odi[1]} of {len(tt_odi[0])} full members do better at home than away.",
+                          v_home, "Home advantage by format", None, {"kind": "p", "value": home_adj["p"], "adj": adj["home"]},
                           null=P.coin_world(home_pool["k"], home_pool["n"], 0.5, "two", "matches won by the home side")))
 
     for c in A.COMPS:
@@ -145,10 +153,14 @@ def build():
                               {"kind": "share", "value": L["share"], "lo": L["lo"], "hi": L["hi"], "label": "luck share"}, tags=["headline"]))
 
     v_hot = _verdict(hot_pool["p"], adj["hot"], hot_pool["excess"] >= 2)
+    if v_hot == "not supported" and all(a < 0.05 for a in hot_alt_adj.values()):
+        v_hot = "mixed"
+    hot_alt_txt = "; ".join(f"{k}: {r['excess']:+.1f} runs ({P.fmt_p(r['p'])})" for k, r in hot_alt.items())
     claims.append(P.claim("cr-hot", "Batters have a hot hand",
                           (f"A tiny one at most: after a big score the next innings is {hot_pool['excess']:+.1f} runs above what shuffling a batter's innings gives."
                            if hot_pool["excess"] > 0 else "No: after a big score the next innings is no better than chance predicts."),
-                          f"{hot_pool['n_big']:,} big scores by {hot_pool['players']:,} batters across all formats; {P.fmt_p(hot_pool['p'])}, {P.survives(hot_pool['p'], adj['hot'])}.",
+                          f"{hot_pool['n_big']:,} big scores by {hot_pool['players']:,} batters across all formats; {P.fmt_p(hot_pool['p'])}, {P.survives(hot_pool['p'], adj['hot'])}. "
+                          f"Other definitions of a big score (pre-registered R7) — {hot_alt_txt}.",
                           v_hot, "The hot hand: does a big score predict the next one?", None,
                           {"kind": "p", "value": hot_pool["p"], "adj": adj["hot"]}))
 
@@ -465,7 +477,7 @@ def build():
         {"yaxis": {"title": {"text": "observed ÷ expected"}}, "showlegend": False}, [P.hline(1, "--muted", "dash")])))
 
     # Method: all tests with correction
-    names = {"toss": "Toss winner wins (all formats)", "home": "Home side wins (all formats)", "hot": "Hot hand (all formats)",
+    names = {"toss": "Toss winner wins (all formats)", "home": "Home side beats its Elo expectation", "hot": "Hot hand (all formats)",
              "chase-ipl": "Chasing edge, IPL", "chase-t20i": "Chasing edge, T20Is", "chase-trend": "IPL chasing trend",
              "nineties": "Nervous nineties", "clutch": "Favourites beat rating in close finishes", "cluster-tests": "Wicket clusters, Tests",
              "cluster-limited": "Wicket clusters, limited overs", "impact": "Impact Player scoring jump",

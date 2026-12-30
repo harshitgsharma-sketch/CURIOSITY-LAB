@@ -92,6 +92,27 @@ def prices():
     return idx, df
 
 
+def cpi_log():
+    """India's consumer price index (World Bank FP.CPI.TOTL, annual), as log CPI interpolated to months (each year's value
+    placed at 1 July; straight lines in logs between, last slope carried one year forward). Pre-registered R2."""
+    raw = json.loads(S.get("https://api.worldbank.org/v2/country/IND/indicator/FP.CPI.TOTL?format=json&per_page=200",
+                           "worldbank_cpi_ind.json", max_age=30 * S.DAY))
+    a = pd.Series({int(r["date"]): float(r["value"]) for r in raw[1] if r.get("value") is not None}).sort_index()
+    S.log("World Bank consumer prices, India (annual)", int(a.index.max()))
+    la = np.log(a)
+    months = pd.date_range(f"{a.index.min()}-01-01", f"{a.index.max() + 1}-12-01", freq="MS")
+    t = np.array([d.year + (d.month - 7) / 12 for d in months])
+    out = np.interp(t, la.index.values.astype(float), la.values)
+    slope = la.iloc[-1] - la.iloc[-2]
+    out = np.where(t > la.index.max(), la.iloc[-1] + slope * (t - la.index.max()), out)
+    return pd.Series(out, index=months)
+
+
+def deflate(idx, lcpi):
+    """Real (CPI-adjusted) log price index: subtract log CPI month by month."""
+    return idx.sub(lcpi.reindex(idx.index), axis=0)
+
+
 def food_year_change(idx, cols, first=2001, min_k=1):
     """Price change over the 12 months after each monsoon (Oct y – Sep y+1 vs Oct y-1 – Sep y): each commodity's
     change where both food years have 9+ months of data, averaged over the commodities available (at least min_k)."""
@@ -127,9 +148,14 @@ def build():
     en = oni()
     idx, raw = prices()
 
-    food = food_year_change(idx, STAPLES, min_k=4)
-    onion = food_year_change(idx, ["Onions"])
-    pulse = food_year_change(idx, PULSES)
+    # Nominal results are kept for the evidence lines; the tests use prices relative to overall inflation (pre-registered R2).
+    lcpi = cpi_log()
+    nom = {k: corr_test(rain, food_year_change(idx, cols, min_k=mk), "nom-" + k)
+           for k, cols, mk in (("food", STAPLES, 4), ("onion", ["Onions"], 1), ("pulse", PULSES, 1))}
+    idx_r = deflate(idx, lcpi)
+    food = food_year_change(idx_r, STAPLES, min_k=4)
+    onion = food_year_change(idx_r, ["Onions"])
+    pulse = food_year_change(idx_r, PULSES)
     # Food inflation relative to its own 5-year neighbourhood: removes slow swings in general inflation.
     food_rel = food - food.rolling(5, center=True, min_periods=3).median()
     t_food, t_onion, t_pulse = corr_test(rain, food, "food"), corr_test(rain, onion, "onion"), corr_test(rain, pulse, "pulse")
@@ -143,7 +169,8 @@ def build():
     t_ud_enso = corr_test(en, ud, "udaipur-enso")
     rjm = raw[raw["admin1"] == "Rajasthan"]
     rj_idx = rjm.assign(rel=rjm["lp"] - rjm.groupby("key")["lp"].transform("mean")).groupby(["commodity", "date"])["rel"].mean().unstack(0).sort_index()
-    rj_food = food_year_change(rj_idx, STAPLES, min_k=3)
+    nom["rj"] = corr_test(rj, food_year_change(rj_idx, STAPLES, min_k=3), "nom-rajasthan-food")
+    rj_food = food_year_change(deflate(rj_idx, lcpi), STAPLES, min_k=3)
     t_rj = corr_test(rj, rj_food, "rajasthan-food")
     dry_years = [int(y) for y in ud.index if ud[y] < -0.2]
     latest_rj = rjm["date"].max()
@@ -183,15 +210,16 @@ def build():
         P.claim("mo-food", "A weak monsoon pushes up food prices",
                 f"{LEADC('food', t_food)}: across {t_food['n']} monsoons, rain and the next year's change in staple-food prices show {ci(t_food)}. "
                 f"After dry monsoons (10%+ below normal) staples rose {np.expm1(dry_food.mean()):+.0%} on average vs {np.expm1(wet_food.mean()):+.0%} otherwise.",
-                f"{len(STAPLES)} staples, WFP retail prices {rng_}; years shuffled, one-sided {P.fmt_p(t_food['p'])}. Against each year's 5-year neighbourhood: {t_food_rel['r']:+.2f}.",
+                f"{len(STAPLES)} staples, WFP retail prices {rng_}, relative to overall consumer prices; years shuffled, one-sided {P.fmt_p(t_food['p'])}. "
+                f"Against each year's 5-year neighbourhood: {t_food_rel['r']:+.2f}. Before adjusting for inflation: {nom['food']['r']:+.2f}.",
                 v["food"], "Rain and food prices", None, {"kind": "corr", "value": t_food["r"], "lo": t_food["lo"], "hi": t_food["hi"]}, null=P.null_world(t_food["null"], t_food["r"], "less", "correlation between the two, in a world where they are unrelated")),
         P.claim("mo-onion", "Onion prices spike after a bad monsoon",
                 f"{LEADC('onion', t_onion)}: {ci(t_onion)} between monsoon rain and the next year's onion price change.",
-                f"{t_onion['n']} years; one-sided {P.fmt_p(t_onion['p'])}.", v["onion"], "Rain and food prices", None,
+                f"{t_onion['n']} years, prices relative to overall consumer prices; one-sided {P.fmt_p(t_onion['p'])}. Before adjusting for inflation: {nom['onion']['r']:+.2f}.", v["onion"], "Rain and food prices", None,
                 {"kind": "corr", "value": t_onion["r"], "lo": t_onion["lo"], "hi": t_onion["hi"]}, null=P.null_world(t_onion["null"], t_onion["r"], "less", "correlation between the two, in a world where they are unrelated")),
         P.claim("mo-pulse", "Dal (pulse) prices rise after a weak monsoon",
                 f"{LEADC('pulse', t_pulse)}: {ci(t_pulse)} between monsoon rain and the next year's lentil price change.",
-                f"{t_pulse['n']} years; one-sided {P.fmt_p(t_pulse['p'])}.", v["pulse"], "Rain and food prices", None,
+                f"{t_pulse['n']} years, prices relative to overall consumer prices; one-sided {P.fmt_p(t_pulse['p'])}. Before adjusting for inflation: {nom['pulse']['r']:+.2f}.", v["pulse"], "Rain and food prices", None,
                 {"kind": "corr", "value": t_pulse["r"], "lo": t_pulse["lo"], "hi": t_pulse["hi"]}, null=P.null_world(t_pulse["null"], t_pulse["r"], "less", "correlation between the two, in a world where they are unrelated")),
         P.claim("mo-enso", "El Niño brings a weak monsoon",
                 f"{LEADC('enso', t_enso)}: {ci(t_enso)} between the June–August Niño index and monsoon rain since {int(t_enso['d'].index.min())}.",
@@ -222,7 +250,8 @@ def build():
                 {"kind": "corr", "value": t_ud_enso["r"], "lo": t_ud_enso["lo"], "hi": t_ud_enso["hi"]}, tags=["udaipur"], null=P.null_world(t_ud_enso["null"], t_ud_enso["r"], "less", "correlation between the two, in a world where they are unrelated")),
         P.claim("mo-rj-food", "A weak monsoon raises food prices in Rajasthan's markets",
                 f"{LEADC('rj-food', t_rj)}: {ci(t_rj)} between Rajasthan's monsoon rain and the next year's change in staple prices in Rajasthan markets.",
-                f"{t_rj['n']} years, WFP markets in Rajasthan (Jaipur, Jodhpur, Kota, Udaipur and others); one-sided {P.fmt_p(t_rj['p'])}.",
+                f"{t_rj['n']} years, WFP markets in Rajasthan (Jaipur, Jodhpur, Kota, Udaipur and others), prices relative to overall consumer prices; one-sided {P.fmt_p(t_rj['p'])}. "
+                f"Before adjusting for inflation: {nom['rj']['r']:+.2f}.",
                 v["rj-food"], "Rajasthan's rain and Rajasthan's prices", None, {"kind": "corr", "value": t_rj["r"], "lo": t_rj["lo"], "hi": t_rj["hi"]}, tags=["rajasthan"], null=P.null_world(t_rj["null"], t_rj["r"], "less", "correlation between the two, in a world where they are unrelated")),
     ]
 
@@ -238,7 +267,7 @@ def build():
     d = t_food["d"]
     panels.append(P.key(P.chart(
         "Rain and food prices",
-        "Each dot is a monsoon: rain vs normal (across) against the change in staple-food prices over the following 12 months (up). "
+        "Each dot is a monsoon: rain vs normal (across) against the change in staple-food prices over the following 12 months, after overall inflation (up). "
         "A weak-monsoon effect would slope down from left to right.",
         [P.points(P.ys(d["x"].values), P.ys(np.expm1(d["y"].values)), "Monsoon year", "--accent", size=9, text=[str(y) for y in d.index],
                   hover="%{text}: rain %{x:+.0%}, prices %{y:+.0%}<extra></extra>")],
@@ -293,7 +322,7 @@ def build():
     panels.append(P.tests_table(names_t, fam, adj, v))
     panels.append(P.method(P.note("How each claim was tested", f"""<ul>
 <li><b>Rain:</b> daily ERA5 precipitation (Open-Meteo) summed over June–September at 22 points spread across India, as a % departure from the 1971–2020 average. It tracks IMD's all-India figure but isn't identical.</li>
-<li><b>Prices:</b> WFP retail prices from many Indian markets. Markets join and leave the panel, so each market's own price level is removed before averaging (a fixed-effects index). A 'food year' runs October to September, after the monsoon.</li>
+<li><b>Prices:</b> WFP retail prices from many Indian markets. Markets join and leave the panel, so each market's own price level is removed before averaging (a fixed-effects index). A 'food year' runs October to September, after the monsoon. Prices are divided by India's consumer price index (World Bank, annual, interpolated to months), so the tests ask whether food got dearer <i>relative to everything else</i>; nominal results are in each claim's evidence line.</li>
 <li><b>Rain → prices:</b> correlation between rain and the next food year's average log price change; 95% bootstrap range; p-value from shuffling years. General inflation also swings over time, so a version against each year's 5-year neighbourhood is shown too.</li>
 <li><b>Seasons:</b> in which month each year's price peaked, against the chance that a random month falls in the window.</li>
 <li>Holm correction across {len(fam)} tests. Correlation claims use the size of the correlation (≤ −0.3) and the corrected p-value.</li>{"".join(off_notes)}</ul>""", wide=True)))
@@ -335,5 +364,5 @@ def build():
             "status": P.status_of(claims), "headline": P.summary_html(claims), "takeaway": takeaway, "evidence": evidence,
             "sources": "<a href='https://open-meteo.com/en/docs/historical-weather-api'>ERA5 rainfall via Open-Meteo</a>; "
                        "<a href='https://data.humdata.org/dataset/wfp-food-prices-for-india'>WFP food prices (HDX)</a>; <a href='https://psl.noaa.gov/data/correlation/oni.data'>NOAA ONI</a>.",
-            "gaps": "IMD's official rainfall and Agmarknet mandi prices need a data.gov.in key, so a reanalysis and WFP's market prices stand in. Prices are nominal (not adjusted for overall inflation).",
+            "gaps": "IMD's official rainfall and Agmarknet mandi prices need a data.gov.in key, so a reanalysis and WFP's market prices stand in. The consumer price index used to remove inflation is annual (interpolated to months).",
             "panels": panels, "claims": claims, "now": now}
