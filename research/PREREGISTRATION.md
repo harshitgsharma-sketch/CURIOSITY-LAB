@@ -377,3 +377,7 @@ holds one forecast per target and period.
   fixed. That was a code fix, not a choice of phrase.
 - **2026-12-29 · Idea 2, pooled coverage (before any round-2 backtest ran).** The pooled claim "our 80% ranges are honest" keeps the
   round-1 targets only. The round-2 targets (A2, F1, F2) are judged one by one, so a new method can't rescue or sink the round-1 result.
+- **2026-12-30 · R6, degenerate measure.** Most charting songs never reach the top 25, so the yearly *median* of weeks in the top 25 is 0
+  in every year and the registered era test can't say anything (0 → 0). Changed to: the same era test on songs that reached the top 25
+  (peak ≤ 25), weeks spent in the top 25. Decided on seeing the zeros, before any comparison between eras could be read.
+
