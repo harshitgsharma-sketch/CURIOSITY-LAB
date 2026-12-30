@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>क्या सच है, क्या क़िस्मत · Curiosity Lab (हिंदी)</title>
+<meta name="description" content="लोकप्रिय दावों की ईमानदार जाँच: क्रिकेट, मानसून, झीलें, गर्मी, चुनाव। मुफ़्त सार्वजनिक आँकड़ों से, उदयपुर से।">
+<meta property="og:title" content="क्या सच है, क्या क़िस्मत · Curiosity Lab">
+<meta property="og:description" content="लोकप्रिय दावों की ईमानदार जाँच: क्रिकेट, मानसून, झीलें, गर्मी, चुनाव। मुफ़्त सार्वजनिक आँकड़ों से, उदयपुर से।">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1b4f78">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="index.html">
+<link rel="stylesheet" href="assets/site.css?v=7">
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Devanagari", "Kohinoor Devanagari", "Mangal", sans-serif; }
+  .hero h1 { line-height: 1.3; }
+  .hero .lead { font-size: 19px; line-height: 1.6; }
+  .hrow { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: start; background: var(--card); border: 1px solid var(--line);
+          border-left: 4px solid var(--v); border-radius: 10px; padding: 14px 16px; margin: 8px 0; color: var(--ink); text-decoration: none; }
+  .hrow:hover { border-color: var(--accent); text-decoration: none; }
+  .hrow .t { font-size: 18px; font-weight: 650; line-height: 1.45; }
+  .hrow .en { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+  .tally { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 18px 0 8px; }
+  .tally div { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+  .tally b { display: block; font-size: 28px; color: var(--v); font-variant-numeric: tabular-nums; }
+  .tally span { font-size: 14px; color: var(--muted); }
+  .note { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; font-size: 16px; line-height: 1.6; }
+  @media (max-width: 600px) { .tally { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="side" id="side" aria-label="Site"></nav>
+  <div class="main">
+    <button class="menu-btn" type="button" aria-label="मेन्यू खोलें"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>मेन्यू</button>
+    <div class="wrap">
+      <div class="hero">
+        <h1>क्या सच है, क्या क़िस्मत, और क्या सिर्फ़ कहावत</h1>
+        <p class="lead" id="lead"></p>
+        <p class="sub"><a href="index.html" lang="en">Read in English</a></p>
+      </div>
+      <div class="note">हर दावे को हम ऐसे जाँचते हैं: अगर सिर्फ़ संयोग (क़िस्मत) काम कर रहा होता, तो आँकड़े कैसे दिखते? असली आँकड़े अगर उससे साफ़ अलग हों, तभी
+        दावा <b>“सच निकला”</b>। कई जाँचें एक साथ चलाने पर कुछ संयोग से भी पास हो जाती हैं, इसलिए हम उसका भी हिसाब रखते हैं। जाँच का तरीक़ा आँकड़े देखने से
+        <b>पहले</b> लिखकर रखा जाता है।</div>
+      <div class="group-head" id="local-head" hidden><h2>उदयपुर और राजस्थान के दावे</h2><span class="c" id="local-c"></span></div>
+      <div id="local"></div>
+      <div class="group-head"><h2>सभी दावे</h2><span class="c" id="all-c"></span></div>
+      <div class="tally" id="tally"></div>
+      <div id="groups"></div>
+      <div class="group-head"><h2>ख़ुद आज़माइए</h2></div>
+      <div class="note"><a href="quiz.html">पहले अंदाज़ा लगाइए</a>: दस दावे, हर एक पर बताइए कि आप कितने पक्के हैं, फिर नतीजा देखिए। ·
+        <a href="asked.html">आपने पूछा, हमने जाँचा</a>: कोई दावा जाँचवाना है? हमें भेजिए।</div>
+      <footer>विस्तृत चार्ट और तरीक़े अभी अंग्रेज़ी में हैं; हर दावे के पन्ने पर हिंदी शीर्षक और साझा करने लायक़ हिंदी कार्ड मौजूद है।
+        जिन दावों का हिंदी अनुवाद नहीं है, वे अंग्रेज़ी में दिखते हैं।</footer>
+    </div>
+  </div>
+</div>
+<script src="assets/glossary.js?v=7"></script>
+<script src="assets/render.js?v=7"></script>
+<script src="assets/hi.js?v=7"></script>
+<script src="data/hub.js?v=202612300519"></script>
+<script>
+shell("hi");
+const H = window.HUB || { claims: [], projects: [] };
+const T = window.HI;
+const ORDER = ["supported", "mixed", "not supported", "descriptive"];
+const WORLD = H.claims.filter(c => !(c.tags || []).includes("meta"));
+const by = v => WORLD.filter(c => c.verdict === v);
+const isLocal = c => (c.tags || []).some(t => t === "udaipur" || t === "rajasthan");
+const row = c => {
+  const t = T.claims[c.id];
+  return `<a class="hrow ${vcls(c.verdict)}" href="claim.html?id=${encodeURIComponent(c.id)}&lang=hi">
+    <span class="t"${t ? "" : ' lang="en"'}>${esc(t || c.claim)}</span><span class="vpill ${vcls(c.verdict)}">${esc(T.verdict[c.verdict])}</span>
+    ${t ? `<span class="en" lang="en">${esc(c.claim)} · ${esc(c.project_title)}</span>` : `<span class="en" lang="en">${esc(c.project_title)}</span>`}</a>`;
+};
+const n = WORLD.length;
+document.getElementById("lead").textContent = n
+  ? `${n} लोकप्रिय दावे — क्रिकेट, मानसून, उदयपुर की झीलें और गर्मी, धुआँ, भूकंप, चुनाव — मुफ़्त सार्वजनिक आँकड़ों से संयोग के मुक़ाबले जाँचे गए। ` +
+    `${by("supported").length} सच निकले, ${by("not supported").length} नहीं।`
+  : "अभी कोई आँकड़े नहीं बने हैं।";
+const lc = WORLD.filter(isLocal).sort((a, b) => ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict));
+if (lc.length) {
+  document.getElementById("local-head").hidden = false;
+  document.getElementById("local-c").textContent = `${lc.length} दावे स्थानीय आँकड़ों पर`;
+  document.getElementById("local").innerHTML = lc.map(row).join("");
+}
+document.getElementById("all-c").textContent = `${n} दावे`;
+document.getElementById("tally").innerHTML = ORDER.map(v => `<div class="${vcls(v)}"><b>${by(v).length}</b><span>${esc(T.verdict[v])}</span></div>`).join("");
+document.getElementById("groups").innerHTML = ORDER.map(v => {
+  const list = by(v).filter(c => !isLocal(c));
+  return list.length ? `<div class="group-head ${vcls(v)}"><h2 style="color:var(--v)">${esc(T.verdict[v])}</h2><span class="c">${list.length}</span></div>${list.map(row).join("")}` : "";
+}).join("");
+</script>
+</body>
+</html>

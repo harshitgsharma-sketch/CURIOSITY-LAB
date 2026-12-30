@@ -37,6 +37,7 @@
       <div class="crumbs" id="crumbs"><a href="claims.html">All claims</a></div>
       <header class="cl-head">
         <h1 id="title">Loading…</h1>
+        <p class="sub" id="title-alt" hidden></p>
         <div id="pill"></div>
       </header>
       <p class="cl-take" id="take"></p>
@@ -52,11 +53,13 @@
 <script src="assets/glossary.js?v=7"></script>
 <script src="assets/render.js?v=7"></script>
 <script src="assets/hi.js?v=7"></script>
-<script src="data/hub.js?v=202612300511"></script>
+<script src="data/hub.js?v=202612300519"></script>
 <script>
 shell("claims");
 const H = window.HUB || { claims: [], projects: [] };
 const cid = (new URLSearchParams(location.search).get("id") || "").replace(/[^a-z0-9_-]/g, "");
+const LANG = new URLSearchParams(location.search).get("lang") === "hi" && window.HI ? "hi" : "en";
+if (LANG === "hi") document.documentElement.lang = "hi";
 const C = H.claims.find(c => c.id === cid);
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -67,13 +70,19 @@ if (!C) {
   $("take").innerHTML = `Pick one from <a href="claims.html">all claims</a>.`;
   $("chart-link").hidden = true;
 } else {
-  document.title = `${C.claim} · Curiosity Lab`;
-  $("title").textContent = C.claim;
-  $("pill").innerHTML = vpill(C.verdict) + " " + meter(C.metric, C.verdict);
-  $("take").innerHTML = glossify(C.takeaway);
+  const hiTitle = LANG === "hi" ? HI.claims[C.id] : null;
+  document.title = `${hiTitle || C.claim} · Curiosity Lab`;
+  $("title").textContent = hiTitle || C.claim;
+  if (hiTitle) { $("title").lang = "hi"; $("title-alt").textContent = C.claim; $("title-alt").hidden = false; }
+  $("pill").innerHTML = (LANG === "hi" ? `<span class="vpill ${vcls(C.verdict)}" lang="hi">${esc(HI.verdict[C.verdict])}</span>` : vpill(C.verdict)) + " " + meter(C.metric, C.verdict);
+  $("take").innerHTML = (LANG === "hi" ? `<span lang="hi">${esc(HI.ui.claimLead(HI.verdict[C.verdict]))}</span><br><span class="sub" lang="hi">${esc(HI.ui.detailsEn)}</span><br>` : "")
+    + glossify(C.takeaway);
   $("ev").innerHTML = glossify(C.evidence) + ` <span class="sub">From <a href="${C.href.split("#")[0]}">${esc(C.project_title)}</a>.</span>`;
   $("chart-link").href = C.href;
-  $("crumbs").innerHTML = `<a href="claims.html">All claims</a> · <a href="${C.href.split("#")[0]}">${esc(C.project_title)}</a>`;
+  const other = new URLSearchParams(location.search); if (LANG === "hi") other.delete("lang"); else other.set("lang", "hi");
+  $("crumbs").innerHTML = (LANG === "hi" ? `<a href="hi.html" lang="hi">हिंदी मुखपृष्ठ</a>` : `<a href="claims.html">All claims</a>`) +
+    ` · <a href="${C.href.split("#")[0]}">${esc(C.project_title)}</a> · ` +
+    (LANG === "hi" ? `<a href="?${other}">Read in English</a>` : (HI.claims[C.id] ? `<a href="?${other}" lang="hi">हिंदी में पढ़ें</a>` : ""));
   if (C.null) replayCard(C);
   if (C.robust) robustCard(C);
   if (C.timeline) timelineCard(C);
@@ -190,27 +199,32 @@ function timelineCard(c) {
 
 // ------------------------------------------------------------ share card (1080 × 1080)
 function shareCard(c) {
-  const s = card("Share this finding", "A square image for WhatsApp or Instagram, in English or Hindi.");
-  s.insertAdjacentHTML("beforeend", `<div class="row" style="margin:6px 0 12px"><span class="seg" role="group" aria-label="Language">
-      <button type="button" data-l="en" aria-pressed="true">English</button><button type="button" data-l="hi" aria-pressed="false" lang="hi">हिंदी</button></span></div>
+  const s = card(LANG === "hi" ? "यह नतीजा साझा करें" : "Share this finding",
+    "An image for WhatsApp, in English or Hindi: square for chats and Instagram, tall for a WhatsApp status.");
+  s.insertAdjacentHTML("beforeend", `<div class="row" style="margin:6px 0 12px;display:flex;gap:10px;flex-wrap:wrap"><span class="seg" role="group" aria-label="Language">
+      <button type="button" data-l="en" aria-pressed="${LANG !== "hi"}">English</button><button type="button" data-l="hi" aria-pressed="${LANG === "hi"}" lang="hi">हिंदी</button></span>
+      <span class="seg" role="group" aria-label="Size"><button type="button" data-z="1080" aria-pressed="true">Square (chat)</button><button type="button" data-z="1920" aria-pressed="false">Tall (status)</button></span></div>
     <canvas class="share-prev" id="sc" width="1080" height="1080" role="img" aria-label="Share card preview"></canvas>
     <div class="row" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="sh" type="button">Share</button><button class="btn" id="dl" type="button">Download image</button></div>`);
-  let lang = "en";
+  let lang = LANG;
   const cv = s.querySelector("#sc");
   s.querySelectorAll("[data-l]").forEach(b => b.onclick = () => {
     lang = b.dataset.l; s.querySelectorAll("[data-l]").forEach(x => x.setAttribute("aria-pressed", x === b)); paint();
+  });
+  s.querySelectorAll("[data-z]").forEach(b => b.onclick = () => {
+    cv.height = +b.dataset.z; s.querySelectorAll("[data-z]").forEach(x => x.setAttribute("aria-pressed", x === b)); paint();
   });
   function paint() { drawShare(cv, c, lang); }
   paint();
   if (document.fonts) document.fonts.ready.then(paint);
   const blob = () => new Promise(r => cv.toBlob(r, "image/png"));
-  const fname = `curiosity-lab-${c.id}-${lang}.png`;
+  const fname = () => `curiosity-lab-${c.id}-${lang}${cv.height > cv.width ? "-status" : ""}.png`;
   s.querySelector("#dl").onclick = async () => {
-    const a = document.createElement("a"); a.href = URL.createObjectURL(await blob()); a.download = fname; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(await blob()); a.download = fname(); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
   const sh = s.querySelector("#sh");
   sh.onclick = async () => {
-    const file = new File([await blob()], fname, { type: "image/png" });
+    const file = new File([await blob()], fname(), { type: "image/png" });
     const data = { files: [file], title: c.claim, text: `${c.claim}: ${VERDICT[c.verdict]}. ${location.href}` };
     if (navigator.canShare && navigator.canShare(data)) { try { await navigator.share(data); } catch (e) {} }
     else if (navigator.share) { try { await navigator.share({ title: c.claim, text: data.text, url: location.href }); } catch (e) {} }
@@ -225,12 +239,13 @@ function wrap(ctx, text, maxW) {
   return lines;
 }
 function drawShare(cv, c, lang) {
-  const ctx = cv.getContext("2d"), W = 1080, P = 88;
+  const ctx = cv.getContext("2d"), W = 1080, H = cv.height, P = 88, top = H > W ? Math.round((H - W) / 2) - 60 : 0;
   // Fixed light palette so the image looks the same wherever it is posted.
   const COL = { bg: "#f5f4ef", ink: "#1c1d1f", muted: "#5f6166", line: "#e2e0d8", "supported": "#2a7a4b", "mixed": "#9a6c06", "not supported": "#b0362c", "descriptive": "#5f6166" };
   const hi = lang === "hi" && window.HI;
   const sans = hi ? `"Noto Sans Devanagari", "Kohinoor Devanagari", "Mangal", sans-serif` : `-apple-system, "Segoe UI", Inter, sans-serif`;
-  ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, W, W);
+  ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.translate(0, top);
   ctx.fillStyle = COL.muted; ctx.font = `500 34px ${sans}`;
   ctx.fillText(hi ? HI.ui.tested : "We tested a popular claim", P, P + 30);
   const title = hi && HI.claims[c.id] ? HI.claims[c.id] : c.claim;
@@ -256,12 +271,13 @@ function drawShare(cv, c, lang) {
   } else if (c.robust) {
     ctx.fillText(HI.ui.robustLine(Math.round(c.robust.agree * 100)), P, y);
   }
-  ctx.strokeStyle = COL.line; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(P, W - P - 70); ctx.lineTo(W - P, W - P - 70); ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = COL.line; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(P, H - P - 70); ctx.lineTo(W - P, H - P - 70); ctx.stroke();
   ctx.fillStyle = COL.muted; ctx.font = `500 30px ${sans}`;
-  ctx.fillText(hi ? HI.ui.site : "Curiosity Lab · read from Udaipur", P, W - P - 20);
+  ctx.fillText(hi ? HI.ui.site : "Curiosity Lab · read from Udaipur", P, H - P - 20);
   ctx.font = `400 26px -apple-system, "Segoe UI", sans-serif`;
   const url = location.host ? location.host + location.pathname.replace(/claim\.html$/, "") : "";
-  if (url) { const w = ctx.measureText(url).width; ctx.fillText(url, W - P - w, W - P - 20); }
+  if (url) { const w = ctx.measureText(url).width; ctx.fillText(url, W - P - w, H - P - 20); }
 }
 function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 </script>

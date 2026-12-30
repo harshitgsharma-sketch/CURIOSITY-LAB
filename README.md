@@ -56,6 +56,16 @@ before they see the verdict and scores them with the Brier score (stored only in
 | Udaipur's Lakes | The whole page is local: Fateh Sagar and Udai Sagar month by month, Jaisamand and Rajsamand, after dry monsoons, the summer drawdown |
 | Forecast Ledger | Udaipur's 2027 monsoon (two methods), first 40 °C day, monsoon onset, tourist season and post-monsoon lake fill, on the record |
 
+## For readers: Hindi, your questions, workshops, press
+
+- **हिंदी:** `site/hi.html` lists every claim in Hindi (Udaipur and Rajasthan first); any claim page takes `&lang=hi`. Share cards come in
+  Hindi or English, square (chats) or tall (WhatsApp status).
+- **You asked, we tested:** readers send claims with the GitHub issue form (`.github/ISSUE_TEMPLATE/claim.yml`) or an optional form you
+  set in `site/assets/submit.js`. Triage and the monthly routine: [reader/README.md](reader/README.md).
+- **Workshop "Can you beat chance?"** (90 minutes, school or college): [workshop/README.md](workshop/README.md), with printable cards
+  (`site/workshop/cards.html`) and slides (`site/workshop/slides.html`).
+- **Press pack:** five Udaipur findings drafted for local papers, in Hindi and English: [press/README.md](press/README.md). Drafts only.
+
 ## Run it
 
 ```bash
@@ -110,6 +120,9 @@ The default branch is `feat/shared-toolkit-cricket`. To rename it:
 ```
 shared/     sources.py (cached downloads), official.py (keyed official feeds), cycles.py (red-noise spectral test, vendored from Time-Cycles), stats.py (tests vs chance), page.py (panels, claims, writers), multiverse.py, forecast.py
 projects/   one package per page; build() returns its page spec (cross pages take build(ctx) with every claim); history.py records findings that changed
+reader/     triage.json (reader-submitted claims) and the monthly routine; shared/asked.py builds site/data/asked.js from it
+workshop/   facilitator notes for the "Can you beat chance?" workshop (cards and slides are in site/workshop/)
+press/      press-release drafts (not sent)
 research/   PREREGISTRATION.md (hypotheses written before the analysis, plus deviations) and RESULTS.md
 forecasts/  ledger.json: every forecast, the date it was made, and its outcome once known (append-only)
 site/       static site: index (findings hub), dashboard.html?id=…, claims, now, glossary, changes; assets/; data/*.js from run.py

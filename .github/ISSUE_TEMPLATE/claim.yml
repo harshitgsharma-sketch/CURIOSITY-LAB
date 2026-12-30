@@ -1,0 +1,42 @@
+name: Test a claim for me
+description: Something people say (in Udaipur, Rajasthan or anywhere) that you'd like tested against chance with public data.
+title: "Claim: "
+labels: ["reader-claim"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! We test claims that public data can settle, and say plainly when it can't. Every request is triaged in
+        `reader/triage.json`, and tested ones appear in the monthly **You asked, we tested** section of the site.
+        Please don't include anyone's personal details.
+  - type: textarea
+    id: claim
+    attributes:
+      label: The claim, in the words people use
+      description: "For example: \"Fateh Sagar overflows only once every few years\" or \"Udaipur's winters start later now\"."
+    validations:
+      required: true
+  - type: input
+    id: heard
+    attributes:
+      label: Where did you hear it?
+      description: A conversation, a newspaper, WhatsApp, a teacher… (optional)
+  - type: dropdown
+    id: place
+    attributes:
+      label: Where is it about?
+      options: ["Udaipur", "Rajasthan", "India", "The world", "Not sure"]
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Any data you know of? (optional)
+      description: A website, a government table, a dataset. Free and public sources only.
+  - type: checkboxes
+    id: ok
+    attributes:
+      label: Before you send
+      options:
+        - label: I understand the answer may be "can't be tested" if no public data can settle it.
+          required: true
