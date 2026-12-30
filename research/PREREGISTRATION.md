@@ -418,6 +418,11 @@ pages' existing Holm families, so no current verdict moves because a test was ad
   expected; monthly totals (252 months), a peak at 11–13 months. Both should hold up. If either fails, the vendored test is
   mis-wired and the C1–C2 results are not reported.
 
+## Readers round (2026-12-30): no new tests
+
+The Hindi pages, reader questions, workshop and press pack add no hypotheses and change no verdicts. A reader-submitted claim that needs
+a new test will be registered here, with its commit hash, before the test runs (see `reader/README.md`).
+
 ## Deviations
 
 *(append-only: date, what changed, why)*

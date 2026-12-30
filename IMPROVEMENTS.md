@@ -190,3 +190,14 @@ Built in round 2 (registered as L1–L4 in cc741e5 before any lake series was an
   rain ranges too narrow; satellite trend worse than persistence).
   ✅ Round 2 (A2, F1, F2): a log-normal range from every monsoon since 1950 catches 81% of monsoons in backtest (the old 30-year range: 62%
   over the same years); new targets for Udaipur's first 40 °C day (70%) and monsoon onset (74%). 2027 forecasts are locked in the ledger.
+
+## Readers (Hindi, reader questions, workshop, press): no new statistical tests
+
+| # | Item | Status |
+|---|---|---|
+| 1 | **Hindi hub** (`site/hi.html`): every claim with its Hindi title and verdict, Udaipur and Rajasthan first; `claim.html?lang=hi` shows the Hindi title, verdict and a Hindi lead, details in English. 28 missing Hindi titles added (all claims now have one) | ✅ |
+| 2 | **Share card sizes:** square 1080×1080 (chat, Instagram) and tall 1080×1920 (WhatsApp status), both in English or Hindi | ✅ |
+| 3 | **Reader-submitted claims:** GitHub issue form, optional no-account form link (empty until the owner sets one), `reader/triage.json`, monthly "You asked, we tested" (`site/asked.html`, latest month on the hub). The build refuses triage text that looks like an email or phone number | ✅ (no entries yet) |
+| 4 | **Workshop "Can you beat chance?"** (`workshop/`, `site/workshop/`): 90-minute plan, facilitator notes, printable cards and score sheet, 12-slide deck, fixed quiz set (`quiz.html?set=workshop`, or `?ids=`) | ✅ |
+| 5 | **Press pack** (`press/`): five Udaipur findings, Hindi and English drafts for Rajasthan Patrika and Dainik Bhaskar. Drafts only, not sent | ✅ drafts |
+| 6 | **Hindi detail pages:** takeaways, evidence and charts are still in English. Translating generated text means translating templates in every project; left for later | ⏳ |

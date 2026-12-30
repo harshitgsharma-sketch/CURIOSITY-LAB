@@ -1,0 +1,6 @@
+blank_issues_enabled: true
+# To offer a no-GitHub-account form as well, add it here and in site/assets/submit.js (see reader/README.md):
+# contact_links:
+#   - name: Send a claim without a GitHub account
+#     url: https://forms.example.org/your-form
+#     about: A short form (no sign-in needed).

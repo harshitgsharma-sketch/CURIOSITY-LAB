@@ -154,6 +154,8 @@
       ${link("now.html", "Udaipur today & latest readings", "now")}
       ${link("claims.html", "All claims", "claims")}
       ${link("quiz.html", "Guess first: test yourself", "quiz")}
+      ${link("asked.html", "You asked, we tested", "asked")}
+      ${link("hi.html", '<span lang="hi">हिंदी में पढ़ें</span>', "hi")}
       <h3>Dashboards</h3>
       ${H.projects.filter(a => a.kind !== "cross").map(navItem).join("")}
       ${H.projects.some(a => a.kind === "cross") ? `<h3>Across dashboards</h3>${H.projects.filter(a => a.kind === "cross").map(navItem).join("")}` : ""}

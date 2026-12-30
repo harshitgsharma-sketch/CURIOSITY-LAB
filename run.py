@@ -147,6 +147,8 @@ def main(argv):
     history += _auto_history(prev_hub.get("claims", []), claims, generated)
     page.write_hub(sorted(cards, key=lambda c: c["num"]), generated, claims, now,
                    sorted(history, key=lambda h: h["date"], reverse=True), PLANNED, annotations)
+    from shared import asked
+    asked.write(claims, page.OUT_DIR)
     _stamp_pages(generated)
     print(f"{len(claims)} claims, {len(now)} current readings -> site/data/hub.js")
     print("serve: python3 -m http.server 8778 --directory site  ->  http://localhost:8778")

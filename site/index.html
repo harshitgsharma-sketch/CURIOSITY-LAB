@@ -65,6 +65,7 @@
       <nav class="quick" aria-label="Shortcuts"><a href="claims.html">Search and filter all claims</a><a href="now.html">All latest readings</a><a href="glossary.html">How we test, in plain words</a></nav>
       <div class="group-head" id="trust-head" hidden><h2>Can you trust these verdicts?</h2><span class="c">How the site checks its own work. Every number here is recomputed on each build.</span></div>
       <div class="checks" id="trust"></div>
+      <div id="asked"></div>
       <div id="groups"></div>
       <div class="group-head"><h2 id="dh">The dashboards</h2><span class="c" id="dc"></span></div>
       <div class="dash-cards" id="dash"></div>
@@ -76,7 +77,8 @@
 </div>
 <script src="assets/glossary.js?v=7"></script>
 <script src="assets/render.js?v=7"></script>
-<script src="data/hub.js?v=202612300511" onerror="void 0"></script>
+<script src="data/asked.js" onerror="void 0"></script>
+<script src="data/hub.js?v=202612300519" onerror="void 0"></script>
 <script>
 shell("home");
 const H = window.HUB || { projects: [], claims: [], planned: [], now: [], history: [] };
@@ -142,6 +144,17 @@ document.getElementById("tally").innerHTML = n ? VERDICT_ORDER.map(v =>
   document.getElementById("trust-head").hidden = false;
   document.getElementById("trust").innerHTML = tiles.map(t => `<a href="${t.href}"${t.ext ? ' rel="noopener"' : ""}>
     <b>${esc(t.v)}</b><span class="l">${esc(t.l)}</span><span class="nt">${esc(t.nt)}</span><span class="go">${esc(t.go)} →</span></a>`).join("");
+})();
+// ---- "You asked, we tested": the latest monthly round of reader questions (reader/triage.json via data/asked.js)
+(function asked() {
+  const A = window.ASKED, el = document.getElementById("asked");
+  if (!A || !A.months || !A.months.length) {
+    el.innerHTML = `<p class="quick"><a href="asked.html">Is there a claim you'd like tested? Send it to us →</a></p>`; return;
+  }
+  const m = A.months[0], name = new Date(m.month + "-01T00:00:00").toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  el.innerHTML = `<div class="group-head"><h2>You asked, we tested: ${esc(name)}</h2><span class="c">${m.items.length} reader question${m.items.length === 1 ? "" : "s"} · <a href="asked.html">all months and how to ask</a></span></div>
+    <div class="claim-list">${m.items.slice(0, 4).map(it => `<a class="claim" href="${it.answers[0] ? "claim.html?id=" + encodeURIComponent(it.answers[0].id) : "asked.html"}">
+      <span class="t">“${esc(it.claim)}”</span><span class="m">${it.answers[0] ? vpill(it.answers[0].verdict) : ""}</span><span class="s">${esc(it.note || "")}</span></a>`).join("")}</div>`;
 })();
 document.getElementById("groups").innerHTML = VERDICT_ORDER.map(v => {
   const list = by(v);

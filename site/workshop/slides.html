@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can you beat chance? · Workshop slides · Curiosity Lab</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<style>
+  :root { --ink: #17212b; --muted: #5b6875; --line: #d9dee3; --bg: #f6f4ef; --card: #fff; --accent: #1b4f78;
+          --good: #2f6b3a; --mid: #8a5a00; --bad: #9b2c2c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+               font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, "Noto Sans Devanagari", sans-serif; }
+  .slide { display: none; min-height: 100vh; padding: 7vh 8vw; flex-direction: column; justify-content: center; }
+  .slide.on { display: flex; }
+  h1 { font-size: clamp(36px, 6vw, 72px); line-height: 1.05; margin: 0 0 .3em; letter-spacing: -.01em; }
+  h2 { font-size: clamp(28px, 4.2vw, 52px); line-height: 1.12; margin: 0 0 .5em; }
+  p, li { font-size: clamp(18px, 2.3vw, 30px); line-height: 1.4; max-width: 36em; }
+  .sub { color: var(--muted); }
+  .hi { display: block; color: var(--muted); font-size: .8em; margin-top: .2em; }
+  .claim { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 2.4vh 2.4vw; margin: 1.2vh 0; max-width: 60em; }
+  .claim b { font-size: clamp(20px, 2.6vw, 34px); }
+  .pill { display: inline-block; padding: .15em .6em; border-radius: 999px; font-weight: 700; font-size: .8em; color: #fff; margin-right: .4em; }
+  .v-supported { background: var(--good); } .v-mixed { background: var(--mid); } .v-not-supported { background: var(--bad); } .v-descriptive { background: var(--muted); }
+  table { border-collapse: collapse; font-size: clamp(16px, 2vw, 26px); }
+  td, th { border-bottom: 1px solid var(--line); padding: .35em .9em; text-align: left; font-variant-numeric: tabular-nums; }
+  .nav { position: fixed; bottom: 14px; right: 18px; color: var(--muted); font-size: 14px; }
+  .nav button { font: inherit; border: 1px solid var(--line); background: var(--card); border-radius: 8px; min-height: 40px; padding: 0 14px; cursor: pointer; }
+  .nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media print {
+    .slide { display: flex !important; page-break-after: always; min-height: 0; height: 100vh; }
+    .nav { display: none; }
+  }
+</style>
+</head>
+<body>
+<main id="deck"></main>
+<div class="nav" aria-label="Slide controls"><button type="button" id="prev" aria-label="Previous slide">←</button>
+  <span id="pos" aria-live="polite"></span> <button type="button" id="next" aria-label="Next slide">→</button></div>
+<script src="../data/hub.js"></script>
+<script src="../assets/hi.js"></script>
+<script src="set.js"></script>
+<script>
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const WORD = { "supported": "Holds up", "mixed": "Partly holds", "not supported": "Doesn't hold", "descriptive": "Can't be tested" };
+const byId = Object.fromEntries(((window.HUB || {}).claims || []).map(c => [c.id, c]));
+const set = (window.WORKSHOP_SET || []).map(id => byId[id]).filter(Boolean);
+const hiT = id => (window.HI && window.HI.claims[id]) ? `<span class="hi" lang="hi">${esc(window.HI.claims[id])}</span>` : "";
+const pill = v => `<span class="pill v-${v.replace(/ /g, "-")}">${WORD[v] || v}</span>`;
+const first = set.find(c => c.id === "ht-summer") || set[0];
+const reveal = cs => `<h2>The verdicts</h2>` + cs.map(c => `<div class="claim"><b>${esc(c.claim)}</b>${hiT(c.id)}
+  <p>${pill(c.verdict)} ${esc(c.takeaway)}</p><p class="sub">Why: ${esc(c.evidence).slice(0, 260)}${c.evidence.length > 260 ? "…" : ""}</p></div>`).join("");
+const slides = [
+  `<h1>Can you beat chance?</h1><p>Ten things people say, tested against what luck alone would produce.</p><p class="sub">Curiosity Lab · Udaipur</p>`,
+  `<h2>Hands up</h2><div class="claim"><b>${esc(first ? first.claim : "")}</b>${first ? hiT(first.id) : ""}</div>
+   <p>True or false? And how sure are you: a little, fairly, or completely? <b>Write it down.</b> We'll come back to it.</p>`,
+  `<h2>Flip a coin ten times</h2><p>Write down H or T each time. Did you get four or more in a row?</p>
+   <p class="sub">With ten flips, about half of you will: a streak of four turns up 46% of the time by pure chance. A streak on its own proves nothing.</p>`,
+  `<h2>Being sure has a price</h2><p>We score each guess with the <b>Brier score</b>. Lower is better.</p>
+   <table><tr><th>You said</th><th>Right</th><th>Wrong</th></tr>
+   <tr><td>a pure guess (33%)</td><td>0.67</td><td>0.67</td></tr><tr><td>fairly sure (60%)</td><td>0.24</td><td>1.04</td></tr>
+   <tr><td>very sure (90%)</td><td>0.02</td><td>1.72</td></tr></table>
+   <p class="sub">Right: 1.5 × (1 − c)². Wrong: 0.5 + 1.5 × c².</p>`,
+  `<h2>Your turn</h2><p>In groups: for each claim pick <b>Holds up</b>, <b>Partly holds</b> or <b>Doesn't hold</b>, and how sure you are.</p>
+   <p>On a phone: <b>quiz.html?set=workshop</b><br>On paper: the cards and the score sheet.</p><p class="sub">About three minutes a claim.</p>`,
+  ...[0, 2, 4, 6, 8].map(i => reveal(set.slice(i, i + 2))),
+  `<h2>Shuffle the universe</h2><p>Open a claim page and press the replay: the site re-runs the test in thousands of worlds where only chance is at work.</p>
+   <p>If the real result sits among the shuffled ones, chance can explain it. If it sits far out on its own, something real is going on.</p>
+   <p class="sub">Try: claim.html?id=cr-toss</p>`,
+  `<h2>Three habits</h2><ol><li>Ask <b>"compared with what?"</b> What would chance alone give?</li>
+   <li>Ask <b>"how many tries?"</b> Test enough things and something passes by luck.</li>
+   <li>Say <b>how sure you are</b>, and keep score.</li></ol><p class="sub">Lowest group score wins.</p>`,
+];
+document.getElementById("deck").innerHTML = slides.map((h, i) => `<section class="slide" aria-label="Slide ${i + 1}">${h}</section>`).join("");
+const S = [...document.querySelectorAll(".slide")];
+let k = Math.max(0, Math.min(S.length - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1));
+function show() { S.forEach((s, i) => s.classList.toggle("on", i === k)); document.getElementById("pos").textContent = `${k + 1} / ${S.length}`; history.replaceState(null, "", "#" + (k + 1)); }
+const go = d => { k = Math.max(0, Math.min(S.length - 1, k + d)); show(); };
+document.getElementById("prev").onclick = () => go(-1);
+document.getElementById("next").onclick = () => go(1);
+document.addEventListener("keydown", e => {
+  if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); go(1); }
+  if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); go(-1); }
+  if (e.key === "p" || e.key === "P") window.print();
+});
+show();
+</script>
+</body>
+</html>

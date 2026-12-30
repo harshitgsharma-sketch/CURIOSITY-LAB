@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can you beat chance? · Printable cards · Curiosity Lab</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<style>
+  @page { size: A4; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #17212b; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, "Noto Sans Devanagari", sans-serif; background: #f6f4ef; }
+  .tip { max-width: 190mm; margin: 12px auto; font-size: 15px; color: #5b6875; }
+  .page { width: 190mm; min-height: 277mm; margin: 0 auto 12px; background: #fff; display: grid; grid-template-columns: 1fr 1fr;
+          grid-template-rows: 1fr 1fr; page-break-after: always; }
+  .card { border: 1px dashed #9aa4ad; padding: 9mm 8mm; display: flex; flex-direction: column; }
+  .num { font-size: 13px; color: #5b6875; letter-spacing: .04em; text-transform: uppercase; }
+  .claim { font-size: 21px; font-weight: 700; line-height: 1.25; margin: 4mm 0 2mm; }
+  .hi { font-size: 17px; color: #3b4752; line-height: 1.35; }
+  .from { font-size: 13px; color: #5b6875; margin-top: 2mm; }
+  .boxes { margin-top: auto; font-size: 14px; line-height: 2; }
+  .boxes span { display: inline-block; width: 13px; height: 13px; border: 1.5px solid #17212b; margin: 0 5px -2px 0; }
+  .ans { border-top: 2px dotted #17212b; margin-top: 5mm; padding-top: 3mm; font-size: 13px; color: #3b4752; }
+  .ans b { color: #17212b; }
+  .sheet { padding: 12mm; display: block; }
+  .sheet h2 { margin: 0 0 4mm; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin-bottom: 6mm; }
+  td, th { border: 1px solid #9aa4ad; padding: 2.2mm 3mm; text-align: left; font-variant-numeric: tabular-nums; }
+  @media print { body { background: #fff; } .tip { display: none; } .page { margin: 0; } }
+</style>
+</head>
+<body>
+<p class="tip">Print single-sided on A4. Each card's answer is the strip below the dotted line: fold it under or cut it off before handing the cards out.
+  The last page is a score sheet with the Brier score worked out for you.</p>
+<div id="out"></div>
+<script src="../data/hub.js"></script>
+<script src="../assets/hi.js"></script>
+<script src="set.js"></script>
+<script>
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const WORD = { "supported": "Holds up", "mixed": "Partly holds", "not supported": "Doesn't hold", "descriptive": "Can't be tested" };
+const byId = Object.fromEntries(((window.HUB || {}).claims || []).map(c => [c.id, c]));
+const set = (window.WORKSHOP_SET || []).map(id => byId[id]).filter(Boolean);
+const card = (c, i) => `<div class="card"><div class="num">Claim ${i + 1} of ${set.length}</div>
+  <div class="claim">${esc(c.claim)}</div>${window.HI && window.HI.claims[c.id] ? `<div class="hi" lang="hi">${esc(window.HI.claims[c.id])}</div>` : ""}
+  <div class="from">From: ${esc(c.project_title)}</div>
+  <div class="boxes"><span></span>Holds up &nbsp; <span></span>Partly holds &nbsp; <span></span>Doesn't hold<br>
+    How sure? &nbsp; <span></span>40% &nbsp; <span></span>60% &nbsp; <span></span>80% &nbsp; <span></span>95%</div>
+  <div class="ans"><b>Answer: ${WORD[c.verdict] || c.verdict}.</b> ${esc(c.takeaway)}</div></div>`;
+let html = "";
+for (let i = 0; i < set.length; i += 4) html += `<section class="page">${set.slice(i, i + 4).map((c, j) => card(c, i + j)).join("")}</section>`;
+const conf = [0.4, 0.6, 0.8, 0.95];
+const right = c => 1.5 * (1 - c) ** 2, wrong = c => 0.5 + 1.5 * c ** 2;
+html += `<section class="page sheet"><h2>Score sheet · Can you beat chance?</h2>
+  <p>Group: ______________________</p>
+  <table><tr><th>How sure you said</th>${conf.map(c => `<th>${Math.round(c * 100)}%</th>`).join("")}</tr>
+  <tr><td>Score if right</td>${conf.map(c => `<td>${right(c).toFixed(2)}</td>`).join("")}</tr>
+  <tr><td>Score if wrong</td>${conf.map(c => `<td>${wrong(c).toFixed(2)}</td>`).join("")}</tr></table>
+  <table><tr><th>Claim</th><th>Your answer</th><th>How sure</th><th>Right?</th><th>Score</th></tr>
+  ${set.map((c, i) => `<tr><td>${i + 1}. ${esc(c.claim)}</td><td></td><td></td><td></td><td></td></tr>`).join("")}
+  <tr><td colspan="4"><b>Average (total ÷ ${set.length}); lower is better. A pure guess scores 0.67.</b></td><td></td></tr></table></section>`;
+document.getElementById("out").innerHTML = set.length ? html : "<p class='tip'>The claim data didn't load (data/hub.js).</p>";
+</script>
+</body>
+</html>
