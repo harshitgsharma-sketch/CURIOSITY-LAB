@@ -157,10 +157,6 @@ def build():
                 v["summer"], "How much the summer takes", None,
                 {"kind": "share", "value": l4["k"] / l4["n"] if l4["n"] else None, "label": "lake-years lower by summer"}, tags=["udaipur"],
                 null=P.coin_world(l4["k"], l4["n"], 0.5, "greater", "lake-years lower by April–May")),
-        P.claim("lk-pichola", "A good monsoon fills Lake Pichola",
-                "Can't be tested: JRC's reservoir series doesn't cover Pichola (it isn't in Global Dam Watch), and its level isn't published as open data.",
-                "Pichola could be measured from JRC's raw monthly water maps; that needs a raster reader this site doesn't use yet.",
-                "descriptive", None, tags=["udaipur"]),
     ]
 
     # ---- panels

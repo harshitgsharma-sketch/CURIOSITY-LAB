@@ -128,5 +128,18 @@
   "hi": 243.0,
   "resolves_after": "2027-11-15",
   "outcome": null
+ },
+ {
+  "target": "udaipur-lakes",
+  "name": "Udaipur's four lakes: average October–November fill (% of full area)",
+  "period": 2027,
+  "made_on": "2026-12-30",
+  "data_to": "2021",
+  "method": "middle 80% of the last 30 years (JRC Landsat water area; resolves only once JRC publishes that October–November, its release now ends in 2021)",
+  "point": 0.79507,
+  "lo": 0.273232,
+  "hi": 0.942697,
+  "resolves_after": "2028-12-31",
+  "outcome": null
  }
 ]

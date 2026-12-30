@@ -120,9 +120,6 @@ def build():
                 f"{wb['Second World War']['bump']:+.0%} during 1939–45.",
                 f"Each bump ranked against every other window of the same length since 1810 (placebo windows); weaker of the two {P.fmt_p(p_war)}.",
                 v["war"], "War in words", None, {"kind": "p", "value": p_war, "adj": adj["war"]}),
-        P.claim("wo-cycles", "Word fashions come back in cycles",
-                "Can't be tested fairly here: a few rises and falls per word over two centuries are too few repeats to tell a cycle from drift.",
-                "Would need many words and a cycle test against red noise (as in the Time Cycles project).", "descriptive", "Emotion in books", None),
     ]
 
     rr = (df["rajasthan"] / df["rajputana"]).loc[1900:]
@@ -179,9 +176,9 @@ def build():
     c1 = CC.word_cycles(df, have(EMOTION) + have(CONTROL))
     v_c1 = P.verdict(c1["p"], c1["p"], c1["k"] >= c1["n"] / 4)
     claims.append(P.claim(
-        "wo-cycles", "Word fashions come and go in regular cycles",
+        "wo-cycles", "Word fashions come back in cycles",
         f"{P.LEAD[v_c1]}: {c1['k']} of {c1['n']} emotion and everyday words show a cycle of 8–40 years that beats red noise "
-        f"(chance alone would give about {0.05 * c1['n']:.0f}). Words drift and swing, but not on a timetable.",
+        f"(chance alone would give about {0.05 * c1['n']:.0f})." + (" Words drift and swing, but not on a timetable." if v_c1 == "not supported" else ""),
         f"Yearly log share 1900–2022, detrended; peaks must clear the family-wise bar against {CC.N_SUR:,} AR(1) surrogates "
         f"(Time-Cycles' spectral test, vendored); one-sided binomial against 5%, {P.fmt_p(c1['p'])}. Pre-registered (Round 2 C1).",
         v_c1, "Do words cycle?", None, {"kind": "share", "value": c1["k"] / c1["n"] if c1["n"] else None, "label": "words with a cycle"},

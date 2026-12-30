@@ -207,8 +207,10 @@ def build():
                 f"Yearly maximum of daily wet-bulb temperature, {wb['y0']}–{wb['y1']}; rank trend {wb['r']:+.2f}, one-sided {P.fmt_p(wb['p'])}.",
                 v["wb"], "Humid heat", None, meter("wb"), tag, null=wb["null"]),
         P.claim("ht-lakes", "A good monsoon fills Pichola and Fateh Sagar",
-                "Can't tell from open data: lake levels for Udaipur's lakes aren't published in a form a script can read, so the link can't be measured.",
-                "Rajasthan Water Resources Department and India-WRIS dashboards checked; no scriptable series.", "descriptive", None, None, None, tag),
+                "Can't tell for Pichola: it isn't in the satellite water series, and lake levels aren't published as open data. Fateh Sagar's water area "
+                "is tested against the monsoon on the Udaipur's Lakes page.",
+                "Rajasthan Water Resources Department and India-WRIS dashboards checked; no scriptable level series. JRC Global Surface Water covers "
+                "Fateh Sagar, Udai Sagar, Jaisamand and Rajsamand, not Pichola.", "descriptive", None, None, None, tag),
     ]
 
     # ---------------- panels

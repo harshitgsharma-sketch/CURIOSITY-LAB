@@ -32,7 +32,7 @@ regenerate them on every build, so small differences after a data refresh are ex
 
 ## Round 2 (December 2026)
 
-Registered in `0103c25` before any of these were run; deviations are logged in PREREGISTRATION.md. Round 1's rows above are unchanged:
+R, A and F were registered in `0103c25`, L, M and C in `cc741e5`, each before it was run; deviations are logged in PREREGISTRATION.md. Round 1's rows above are unchanged:
 a round-2 result sits beside a failure, it doesn't replace it.
 
 | Item | Hypothesis | Predicted | Result | Came true? |
@@ -49,6 +49,15 @@ a round-2 result sits beside a failure, it doesn't replace it.
 | A2 Forecasts | log-normal range from all monsoons | coverage 70–90% | 81% over 47 monsoons (the 30-year range: 62% over the same years) | Yes |
 | F1 | first 40 °C day | coverage 70–90% | 70% over 47 years | Yes, at the edge |
 | F2 | monsoon onset that sticks | coverage 70–90% | 74% over 47 monsoons | Yes |
+| L1 Lakes | weak monsoon, low lakes (ρ ≥ 0.3) | positive link | ρ = +0.08, p = 0.16 (152 lake-years) | **No**: one monsoon barely predicts October–November fill; the city lakes are topped up by feeders |
+| L2 | still low a year after a dry monsoon (≥ ⅔) | slow recovery | 26 of 44 (59%), p = 0.15; 17 of 44 never dropped below normal, the rest took a median of 6 monsoons | Not proven; the 1997–2002 run of dry monsoons dominates |
+| L3 | lakes shrinking | falling trend | 93% → 87%, rank trend −0.21, p = 0.29 | No |
+| L4 | big summer drawdown (≥ 10 points) | lower by April–May | 120 of 131 lower, median 9 points | Partly: real but just under the size bar |
+| F4 | lake-fill forecast range | coverage 70–90% | 64% over 28 years | **No**: the range is too narrow for drought years. 2027 forecast locked anyway: 80% full (27–94%), resolves when JRC publishes |
+| M chain | rain → food → demand → markets → votes | test what the data allow | M2 food prices → votes can't be tested (4 elections with price data); M3, M5 wait for Automobiles and Asset-Classes data | As registered: a table, no overall verdict |
+| C1 Words | word use moves in cycles | ≈ 5% by chance | 0 of 40 words | Yes (the null): `wo-cycles` Can't be tested → Doesn't hold |
+| C2 Flu | yearly flu calendar (≥ 5 countries) | temperate yes, India weaker | 4 of 6 (US, Canada, South Africa, Chile); not Australia or India; p < 0.001 | Partly: India as predicted, Australia not. The UK has no FluNet series under GBR (deviation) |
+| C3 | births positive control | both found | 7-day and 12-month cycles found | Yes: the vendored test works |
 
 The pooled round-1 forecast claim keeps its round-1 targets (68%, 115 of 168), as registered.
 

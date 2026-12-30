@@ -67,6 +67,7 @@ Before → after numbers for every change that moved a finding are on the site's
 | 4 | **Births data stop in 2014.** Newer daily counts sit behind CDC WONDER's interactive form; scheduling (and the weekend dip) may have changed since | Medium | ⛔ |
 | 5 | India: FluNet coverage is thin and comes from a few sentinel labs; repeat with state-level IDSP data if a scriptable source appears | Medium | ⛔ |
 | 6 | Explain the effects: caesarean/induction share by weekday (CDC natality microdata) | Low | ⏳ |
+| 7 | Flu calendar tested against red noise (round 2 C2), with births as a positive control (C3) | Medium | ✅ 4 of 6 countries (US, Canada, South Africa, Chile; not Australia, India): Partly holds. Births control passed (7-day and 12-month cycles found) |
 
 ## Dashboard 4 · Restless Earth (USGS, GDACS)
 
@@ -113,7 +114,7 @@ Before → after numbers for every change that moved a finding are on the site's
 | 4 | Bigram ('all right') and unigram ('okay') shares are relative to different totals; compare with a bigram control too | Medium | ⏳ |
 | 5 | Emotion word list is short and hand-picked; use a standard lexicon (e.g. NRC/WordNet-Affect) and a random-word placebo distribution | Medium | ⏳ |
 | 6 | Fiction-only corpus to separate genre shifts from language change ('I' vs 'we') | Medium | ⏳ |
-| 7 | Word "cycles" need many words and a red-noise cycle test (Time-Cycles method) | Low | ⏳ |
+| 7 | Word "cycles" need many words and a red-noise cycle test (Time-Cycles method) | Low | ✅ C1: Time-Cycles' red-noise test vendored (`shared/cycles.py`); 0 of 40 words have a cycle that beats red noise: Can't be tested → **Doesn't hold** |
 
 ## Dashboard 8 · Breathe (Delhi PM2.5, OpenAQ archive)
 
@@ -137,6 +138,7 @@ Before → after numbers for every change that moved a finding are on the site's
 | 5 | Use IMD's official subdivision rainfall and Agmarknet mandi prices (data.gov.in key). Code ready (K4: IMD checks ERA5; Udaipur mandi prices logged weekly); runs once `DATA_GOV_IN_KEY` is set | Medium | ⛔ → waiting for the owner's key |
 | 6 | Crop-specific rain: kharif-region rain for rice and pulses, Maharashtra/Karnataka rain for onions | Medium | ⏳ |
 | 7 | Adjust for overall CPI so results reflect relative food prices | Medium | ✅ R2: prices divided by India's CPI. All-India staples p = 0.13 (Doesn't hold, as before); Rajasthan p = 0.02 (Partly holds, as before) |
+| 8 | **The monsoon chain** (rain → food prices → rural demand → sector returns → elections), round 2 M | Medium | ✅ table on Connections: rain → food (Doesn't hold all-India, Partly in Rajasthan), rain → votes (Doesn't hold); food → votes can't be tested (4 elections with price data); rural demand and sector returns are plug-in points (`projects/connections/chain.py`) waiting for Automobiles and Asset-Classes series that neither repo has yet |
 
 ## Dashboard 10 · Anti-Incumbency Index (TCPD Lok Dhaba, Lok Sabha)
 
@@ -156,7 +158,20 @@ Before → after numbers for every change that moved a finding are on the site's
   pre-registered cap limits any temperature verdict to "Partly holds" if the station trend disagrees in sign.
 - **Rain is smoothed.** ERA5 gives about 81% of the city gauge's monsoon total and far fewer 64.5 mm days, so the heavy-rain claim tests
   the *trend* in ERA5's own heavy days, not their count.
-- **Lake levels can't be tested.** No scriptable open series exists for Pichola or Fateh Sagar.
+- **Lake levels can't be tested.** No scriptable open series exists for lake *levels*. ✅ Water *areas* from JRC's Landsat series now
+  have their own page (Udaipur's Lakes, below); Pichola still isn't covered.
+
+## Dashboard 12 · Udaipur's Lakes (JRC Global Surface Water, ERA5)
+
+Built in round 2 (registered as L1–L4 in cc741e5 before any lake series was analysed).
+
+| # | Improvement | Priority | Status |
+|---|-------------|----------|--------|
+| 1 | **Pichola is missing.** It isn't in Global Dam Watch, so JRC publishes no reservoir series for it. Measure it from JRC's monthly water rasters (`downloads2021/monthly2021/`, tile 70E_30N) with a small GeoTIFF reader | High | ⏳ |
+| 2 | **Area is not volume.** A steep-sided lake can lose a lot of water before its surface shrinks; add a level–area curve if the Water Resources Department publishes one | Medium | ⛔ |
+| 3 | **Feeder channels.** Fateh Sagar and Udai Sagar are topped up from other reservoirs, which weakens the link to local rain; test the catchment's rain (Banas/Berach upstream) instead of the city's | Medium | ⏳ |
+| 4 | **Data end in 2021.** JRC's reservoir release stops in December 2021; the 2027 forecast resolves only when JRC publishes newer data. Check yearly | Medium | ⏳ |
+| 5 | **Dry years cluster** (1997–2002), so L2's cases aren't independent; a block bootstrap over dry spells would be fairer | Medium | ⏳ |
 
 ## Across dashboards (Connections, Hot Hand Atlas, Robustness, Forecast Ledger, Myth Matrix)
 
